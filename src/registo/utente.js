@@ -215,7 +215,7 @@
     } else if (ultima) {
       raiz.appendChild(el("div", { "class": "saiu" }, "Saiu do programa em " + HCUI.data(ultima.fim) + " (" + (HCUI.MOTIVOS[ultima.motivo_fim] || ultima.motivo_fim) + ")" +
         (ultima.nota_fim ? " — " + ultima.nota_fim : "") + ". ",
-        el("a", { href: REGISTO.avaliacao, texto: "Nova avaliação inicial (readmissão)" })));
+        el("a", { href: REGISTO.avaliacao + "?nova=1", texto: "Nova avaliação inicial (readmissão)" })));
     }
     raiz.appendChild(avisoEl);
 

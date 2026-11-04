@@ -543,6 +543,10 @@
   document.getElementById("btn-imprimir").addEventListener("click", function () { guardar(); window.print(); });
   document.getElementById("btn-limpar").addEventListener("click", function () {
     if (!confirm("Apagar tudo o que foi preenchido neste formulário?")) return;
+    limpar();
+  });
+  // Formulário em branco para outro utente (novo identificador de avaliação).
+  function limpar() {
     try { sessionStorage.removeItem(KEY); } catch (err) {}
     form.reset();
     diagsEl.textContent = ""; medsEl.textContent = "";
@@ -554,7 +558,8 @@
     atualizar();
     estado.textContent = "Formulário limpo";
     document.dispatchEvent(new CustomEvent("hc:limpo"));
-  });
+    window.scrollTo(0, 0);
+  }
 
   /* ---------- arranque ---------- */
   campo("u_nasc").max = hojeISO();
@@ -566,6 +571,15 @@
   window.HCForm = {
     recolher: function () { guardar(); return recolher(); },
     id: function () { return idAval; },
+    limpar: limpar,
+    // Há alguma coisa escrita além do que o formulário põe sozinho (data de hoje)?
+    temConteudo: function () {
+      var d = recolher();
+      return Object.keys(d).some(function (k) {
+        if (k === "__id" || k === "v_data" || k === "__meds" || k === "__diags" || k === "__focos") return false;
+        return d[k] !== "" && d[k] !== false;
+      }) || d.__meds.some(function (m) { return m.dci; }) || d.__diags.some(function (x) { return x.txt || x.cod; });
+    },
     // Abre no formulário uma avaliação vinda do registo (para consultar ou corrigir); substitui o rascunho.
     carregar: function (dados) {
       form.reset();

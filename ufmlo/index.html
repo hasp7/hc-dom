@@ -107,6 +107,15 @@ button.ligacao { border: 0; background: none; color: var(--hc-petroleo); text-de
 .dlg-msg.erro { color: var(--hc-laranja-forte); font-weight: 700; }
 .barra-reg .ligacoes { display: flex; gap: 12px; font-size: 14px; }
 .barra-reg .ligacoes a { color: var(--hc-petroleo); font-weight: 700; }
+a.botao { font: 600 14px/1 var(--font-corpo); border-radius: 6px; padding: 10px 14px; min-height: 40px; border: 1px solid var(--hc-petroleo);
+  display: inline-flex; align-items: center; text-decoration: none; }
+a.botao.prim { background: var(--hc-petroleo-fundo); color: #fff; }
+a.botao.sec { background: var(--sup); color: var(--hc-petroleo); }
+a.botao.peq { min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.feito { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--hc-turquesa); border-left: 4px solid var(--hc-turquesa); border-radius: 8px; background: var(--turq-suave); }
+.feito p { margin: 0 0 10px; font-weight: 700; }
+.feito-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.aviso-rascunho { margin: 12px 0; padding: 10px 14px; border-left: 4px solid var(--hc-laranja-forte); background: var(--lar-suave); font-size: 14px; }
 dialog.modal { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--hc-linha); border-radius: 10px;
   padding: 20px; background: var(--sup); color: var(--hc-texto); box-shadow: 0 8px 32px var(--sombra); }
 dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
@@ -395,6 +404,14 @@ header.cab .doc-id .tema-btn { display: block; margin: 6px 0 0 auto; }
     <span class="estado" id="estado-registo" aria-live="polite">Registo: sem sessão</span>
     <span class="ligacoes" id="registo-ligacoes"></span>
     <button type="button" class="sec peq" id="btn-sessao">Entrar</button>
+  </div>
+  <div class="feito nao-imprimir" id="registo-feito" hidden role="status" aria-live="polite">
+    <p id="feito-texto"></p>
+    <div class="feito-acoes">
+      <a class="botao prim" id="feito-painel" href="#">← Voltar ao painel</a>
+      <a class="botao sec" id="feito-processo" href="#">Abrir processo do utente</a>
+      <button type="button" class="sec" id="feito-nova">Nova avaliação (outro utente)</button>
+    </div>
   </div>
 
   <div class="aviso nao-imprimir">
@@ -1639,6 +1656,10 @@ var SINAIS = [
   document.getElementById("btn-imprimir").addEventListener("click", function () { guardar(); window.print(); });
   document.getElementById("btn-limpar").addEventListener("click", function () {
     if (!confirm("Apagar tudo o que foi preenchido neste formulário?")) return;
+    limpar();
+  });
+  // Formulário em branco para outro utente (novo identificador de avaliação).
+  function limpar() {
     try { sessionStorage.removeItem(KEY); } catch (err) {}
     form.reset();
     diagsEl.textContent = ""; medsEl.textContent = "";
@@ -1650,7 +1671,8 @@ var SINAIS = [
     atualizar();
     estado.textContent = "Formulário limpo";
     document.dispatchEvent(new CustomEvent("hc:limpo"));
-  });
+    window.scrollTo(0, 0);
+  }
 
   /* ---------- arranque ---------- */
   campo("u_nasc").max = hojeISO();
@@ -1662,6 +1684,15 @@ var SINAIS = [
   window.HCForm = {
     recolher: function () { guardar(); return recolher(); },
     id: function () { return idAval; },
+    limpar: limpar,
+    // Há alguma coisa escrita além do que o formulário põe sozinho (data de hoje)?
+    temConteudo: function () {
+      var d = recolher();
+      return Object.keys(d).some(function (k) {
+        if (k === "__id" || k === "v_data" || k === "__meds" || k === "__diags" || k === "__focos") return false;
+        return d[k] !== "" && d[k] !== false;
+      }) || d.__meds.some(function (m) { return m.dci; }) || d.__diags.some(function (x) { return x.txt || x.cod; });
+    },
     // Abre no formulário uma avaliação vinda do registo (para consultar ou corrigir); substitui o rascunho.
     carregar: function (dados) {
       form.reset();
@@ -2140,9 +2171,26 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
     else if (!HCSessao.ativa()) estadoReg.textContent = "Registo: sem sessão";
     else estadoReg.textContent = reg ? "Registado · versão " + reg.versao : "Sessão iniciada · ainda não registado";
     ligacoes.textContent = "";
-    if (HCSessao.ativa() && REGISTO.painel) ligacoes.appendChild(el("a", { href: REGISTO.painel, texto: "Painel" }));
-    if (reg && reg.ehr && REGISTO.utente) ligacoes.appendChild(el("a", { href: REGISTO.utente + "?p=" + reg.ehr, texto: "Abrir processo" }));
+    if (HCSessao.ativa() && REGISTO.painel) ligacoes.appendChild(el("a", { "class": "botao sec peq", href: REGISTO.painel, texto: "← Painel" }));
+    if (reg && reg.ehr && REGISTO.utente) ligacoes.appendChild(el("a", { "class": "botao sec peq", href: REGISTO.utente + "?p=" + reg.ehr, texto: "Abrir processo" }));
   }
+
+  /* ---------- depois de gravar: voltar ao painel, abrir o processo ou começar outro utente ---------- */
+  var feito = document.getElementById("registo-feito");
+  function mostrarFeito(texto, ehr) {
+    document.getElementById("feito-texto").textContent = texto;
+    document.getElementById("feito-painel").href = REGISTO.painel;
+    var proc = document.getElementById("feito-processo");
+    proc.hidden = !ehr;
+    if (ehr) proc.href = REGISTO.utente + "?p=" + ehr;
+    feito.hidden = false;
+    feito.scrollIntoView({ block: "center", behavior: "smooth" });
+    document.getElementById("feito-painel").focus({ preventScroll: true });
+  }
+  document.getElementById("feito-nova").addEventListener("click", function () {
+    HCForm.limpar();   // a avaliação já está gravada: não há nada a perder
+    document.querySelector("#f input, #f select").focus();
+  });
 
   function resumo(r, verbo) {
     var totais = [r.morse_total != null ? "Morse " + r.morse_total : "", r.braden_total != null ? "Braden " + r.braden_total : ""].filter(Boolean).join(" · ");
@@ -2153,7 +2201,9 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
   function guardou(id, r, verbo) {
     registos[id] = { versao: r.versao, ehr: r.ehr_id || (registos[id] && registos[id].ehr) };
     gravar();
-    mostrarEstado(resumo(r, r.repetido ? "Já estava registado" : verbo));
+    var texto = resumo(r, r.repetido ? "Já estava registado" : verbo);
+    mostrarEstado(texto);
+    mostrarFeito(texto, registos[id].ehr);
   }
 
   /* ---------- avaliação nova ---------- */
@@ -2265,12 +2315,33 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
     HCSessao.garantir().then(function () { mostrarEstado(); }, function () {});
   });
   HCSessao.aoMudar(function () { mostrarEstado(); });
-  document.addEventListener("hc:limpo", function () { btnRegisto.disabled = false; mostrarEstado(); });
+  document.addEventListener("hc:limpo", function () {
+    btnRegisto.disabled = false;
+    feito.hidden = true;
+    var a = document.getElementById("aviso-rascunho"); if (a) a.remove();
+    mostrarEstado();
+  });
+
+  // Vindo do painel ("Nova avaliação inicial"): começa em branco se o rascunho anterior já foi gravado;
+  // se houver um rascunho por gravar, mantém-no e pergunta.
+  function novaAvaliacao() {
+    history.replaceState(null, "", location.pathname);
+    if (registos[HCForm.id()] || !HCForm.temConteudo()) { if (registos[HCForm.id()]) HCForm.limpar(); return; }
+    var aviso = el("div", { "class": "aviso-rascunho nao-imprimir", id: "aviso-rascunho", role: "alert" },
+      el("p", { style: "margin:0 0 8px", texto: "Há um rascunho por gravar neste separador. Quer continuá-lo ou começar uma avaliação nova?" }),
+      el("div", { "class": "feito-acoes" },
+        el("button", { type: "button", "class": "prim", texto: "Continuar o rascunho", onclick: function () { aviso.remove(); } }),
+        el("button", { type: "button", "class": "sec", texto: "Começar em branco (apaga o rascunho)", onclick: function () {
+          if (confirm("Apagar o rascunho que não foi gravado?")) HCForm.limpar();
+        } })));
+    feito.parentNode.insertBefore(aviso, feito);
+  }
 
   if (TESTES) document.getElementById("faixa-testes").hidden = false;
   mostrarEstado();
   var q = new URLSearchParams(location.search);
   if (q.get("avaliacao") && /^[0-9a-f-]{36}$/.test(q.get("avaliacao"))) abrir(q.get("avaliacao"));
+  else if (q.get("nova") === "1") novaAvaliacao();
 })();
 
 </script>

@@ -12,7 +12,7 @@
 
   if (REGISTO.ambiente === "testes") document.getElementById("faixa-testes").hidden = false;
   document.getElementById("btn-sair").addEventListener("click", function () { HCSessao.terminar(); });
-  document.getElementById("lnk-avaliacao").href = REGISTO.avaliacao;
+  document.getElementById("lnk-avaliacao").href = REGISTO.avaliacao + "?nova=1";
 
   function nomeCentro(id) { return HCUI.CENTROS[id] || id; }
   function lnkUtente(ehr, nome) { return el("a", { "class": "nome", href: REGISTO.utente + "?p=" + encodeURIComponent(ehr), texto: nome }); }

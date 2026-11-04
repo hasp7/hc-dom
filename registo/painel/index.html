@@ -279,7 +279,7 @@ header.cab .doc-id .tema-btn { display: block; margin: 6px 0 0 auto; }
   </div>
   <div class="topo nao-imprimir">
     <span class="quem" id="quem"></span>
-    <a id="lnk-avaliacao" href="#">Nova avaliação inicial</a>
+    <a id="lnk-avaliacao" class="botao prim peq" href="#">+ Nova avaliação inicial</a>
     <button type="button" class="sec peq" id="btn-sair">Terminar sessão</button>
   </div>
   <h1>Painel</h1>
@@ -736,7 +736,7 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
 
   if (REGISTO.ambiente === "testes") document.getElementById("faixa-testes").hidden = false;
   document.getElementById("btn-sair").addEventListener("click", function () { HCSessao.terminar(); });
-  document.getElementById("lnk-avaliacao").href = REGISTO.avaliacao;
+  document.getElementById("lnk-avaliacao").href = REGISTO.avaliacao + "?nova=1";
 
   function nomeCentro(id) { return HCUI.CENTROS[id] || id; }
   function lnkUtente(ehr, nome) { return el("a", { "class": "nome", href: REGISTO.utente + "?p=" + encodeURIComponent(ehr), texto: nome }); }

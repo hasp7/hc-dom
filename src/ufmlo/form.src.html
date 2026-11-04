@@ -107,6 +107,15 @@ button.ligacao { border: 0; background: none; color: var(--hc-petroleo); text-de
 .dlg-msg.erro { color: var(--hc-laranja-forte); font-weight: 700; }
 .barra-reg .ligacoes { display: flex; gap: 12px; font-size: 14px; }
 .barra-reg .ligacoes a { color: var(--hc-petroleo); font-weight: 700; }
+a.botao { font: 600 14px/1 var(--font-corpo); border-radius: 6px; padding: 10px 14px; min-height: 40px; border: 1px solid var(--hc-petroleo);
+  display: inline-flex; align-items: center; text-decoration: none; }
+a.botao.prim { background: var(--hc-petroleo-fundo); color: #fff; }
+a.botao.sec { background: var(--sup); color: var(--hc-petroleo); }
+a.botao.peq { min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.feito { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--hc-turquesa); border-left: 4px solid var(--hc-turquesa); border-radius: 8px; background: var(--turq-suave); }
+.feito p { margin: 0 0 10px; font-weight: 700; }
+.feito-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.aviso-rascunho { margin: 12px 0; padding: 10px 14px; border-left: 4px solid var(--hc-laranja-forte); background: var(--lar-suave); font-size: 14px; }
 dialog.modal { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--hc-linha); border-radius: 10px;
   padding: 20px; background: var(--sup); color: var(--hc-texto); box-shadow: 0 8px 32px var(--sombra); }
 dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
@@ -307,6 +316,14 @@ input.invalido { border-color: var(--hc-laranja-forte); background: var(--lar-su
     <span class="estado" id="estado-registo" aria-live="polite">Registo: sem sessão</span>
     <span class="ligacoes" id="registo-ligacoes"></span>
     <button type="button" class="sec peq" id="btn-sessao">Entrar</button>
+  </div>
+  <div class="feito nao-imprimir" id="registo-feito" hidden role="status" aria-live="polite">
+    <p id="feito-texto"></p>
+    <div class="feito-acoes">
+      <a class="botao prim" id="feito-painel" href="#">← Voltar ao painel</a>
+      <a class="botao sec" id="feito-processo" href="#">Abrir processo do utente</a>
+      <button type="button" class="sec" id="feito-nova">Nova avaliação (outro utente)</button>
+    </div>
   </div>
 
   <div class="aviso nao-imprimir">

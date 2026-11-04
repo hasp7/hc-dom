@@ -31,9 +31,26 @@
     else if (!HCSessao.ativa()) estadoReg.textContent = "Registo: sem sessão";
     else estadoReg.textContent = reg ? "Registado · versão " + reg.versao : "Sessão iniciada · ainda não registado";
     ligacoes.textContent = "";
-    if (HCSessao.ativa() && REGISTO.painel) ligacoes.appendChild(el("a", { href: REGISTO.painel, texto: "Painel" }));
-    if (reg && reg.ehr && REGISTO.utente) ligacoes.appendChild(el("a", { href: REGISTO.utente + "?p=" + reg.ehr, texto: "Abrir processo" }));
+    if (HCSessao.ativa() && REGISTO.painel) ligacoes.appendChild(el("a", { "class": "botao sec peq", href: REGISTO.painel, texto: "← Painel" }));
+    if (reg && reg.ehr && REGISTO.utente) ligacoes.appendChild(el("a", { "class": "botao sec peq", href: REGISTO.utente + "?p=" + reg.ehr, texto: "Abrir processo" }));
   }
+
+  /* ---------- depois de gravar: voltar ao painel, abrir o processo ou começar outro utente ---------- */
+  var feito = document.getElementById("registo-feito");
+  function mostrarFeito(texto, ehr) {
+    document.getElementById("feito-texto").textContent = texto;
+    document.getElementById("feito-painel").href = REGISTO.painel;
+    var proc = document.getElementById("feito-processo");
+    proc.hidden = !ehr;
+    if (ehr) proc.href = REGISTO.utente + "?p=" + ehr;
+    feito.hidden = false;
+    feito.scrollIntoView({ block: "center", behavior: "smooth" });
+    document.getElementById("feito-painel").focus({ preventScroll: true });
+  }
+  document.getElementById("feito-nova").addEventListener("click", function () {
+    HCForm.limpar();   // a avaliação já está gravada: não há nada a perder
+    document.querySelector("#f input, #f select").focus();
+  });
 
   function resumo(r, verbo) {
     var totais = [r.morse_total != null ? "Morse " + r.morse_total : "", r.braden_total != null ? "Braden " + r.braden_total : ""].filter(Boolean).join(" · ");
@@ -44,7 +61,9 @@
   function guardou(id, r, verbo) {
     registos[id] = { versao: r.versao, ehr: r.ehr_id || (registos[id] && registos[id].ehr) };
     gravar();
-    mostrarEstado(resumo(r, r.repetido ? "Já estava registado" : verbo));
+    var texto = resumo(r, r.repetido ? "Já estava registado" : verbo);
+    mostrarEstado(texto);
+    mostrarFeito(texto, registos[id].ehr);
   }
 
   /* ---------- avaliação nova ---------- */
@@ -156,10 +175,31 @@
     HCSessao.garantir().then(function () { mostrarEstado(); }, function () {});
   });
   HCSessao.aoMudar(function () { mostrarEstado(); });
-  document.addEventListener("hc:limpo", function () { btnRegisto.disabled = false; mostrarEstado(); });
+  document.addEventListener("hc:limpo", function () {
+    btnRegisto.disabled = false;
+    feito.hidden = true;
+    var a = document.getElementById("aviso-rascunho"); if (a) a.remove();
+    mostrarEstado();
+  });
+
+  // Vindo do painel ("Nova avaliação inicial"): começa em branco se o rascunho anterior já foi gravado;
+  // se houver um rascunho por gravar, mantém-no e pergunta.
+  function novaAvaliacao() {
+    history.replaceState(null, "", location.pathname);
+    if (registos[HCForm.id()] || !HCForm.temConteudo()) { if (registos[HCForm.id()]) HCForm.limpar(); return; }
+    var aviso = el("div", { "class": "aviso-rascunho nao-imprimir", id: "aviso-rascunho", role: "alert" },
+      el("p", { style: "margin:0 0 8px", texto: "Há um rascunho por gravar neste separador. Quer continuá-lo ou começar uma avaliação nova?" }),
+      el("div", { "class": "feito-acoes" },
+        el("button", { type: "button", "class": "prim", texto: "Continuar o rascunho", onclick: function () { aviso.remove(); } }),
+        el("button", { type: "button", "class": "sec", texto: "Começar em branco (apaga o rascunho)", onclick: function () {
+          if (confirm("Apagar o rascunho que não foi gravado?")) HCForm.limpar();
+        } })));
+    feito.parentNode.insertBefore(aviso, feito);
+  }
 
   if (TESTES) document.getElementById("faixa-testes").hidden = false;
   mostrarEstado();
   var q = new URLSearchParams(location.search);
   if (q.get("avaliacao") && /^[0-9a-f-]{36}$/.test(q.get("avaliacao"))) abrir(q.get("avaliacao"));
+  else if (q.get("nova") === "1") novaAvaliacao();
 })();
