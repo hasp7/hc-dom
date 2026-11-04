@@ -105,6 +105,18 @@ dialog#dlg-registo code { word-break: break-all; }
 button.ligacao { border: 0; background: none; color: var(--hc-petroleo); text-decoration: underline; padding: 6px 4px; margin-right: auto; font-weight: 400; }
 .dlg-msg { margin: 0; font-size: 14px; min-height: 0; }
 .dlg-msg.erro { color: var(--hc-laranja-forte); font-weight: 700; }
+.barra-reg .ligacoes { display: flex; gap: 12px; font-size: 14px; }
+.barra-reg .ligacoes a { color: var(--hc-petroleo); font-weight: 700; }
+dialog.modal { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--hc-linha); border-radius: 10px;
+  padding: 20px; background: var(--sup); color: var(--hc-texto); box-shadow: 0 8px 32px var(--sombra); }
+dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
+dialog.modal h2 { margin-top: 0; }
+.modal-form { display: flex; flex-direction: column; gap: 12px; }
+fieldset.opcoes { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+fieldset.opcoes legend { font-weight: 700; color: var(--hc-petroleo); margin-bottom: 4px; }
+label.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--campo-borda); border-radius: 6px; cursor: pointer; }
+label.opcao:has(input:checked) { border-color: var(--hc-petroleo); background: var(--turq-suave); }
+.aviso-dup { background: var(--lar-suave); border-left: 4px solid var(--hc-laranja-forte); padding: 8px 12px; font-size: 14px; }
 .dica { font-size: 13px; color: var(--hc-texto-sec); margin: 2px 0 8px; }
 
 /* Grelha de campos */
@@ -381,6 +393,7 @@ header.cab .doc-id .tema-btn { display: block; margin: 6px 0 0 auto; }
   </div>
   <div class="barra-reg nao-imprimir">
     <span class="estado" id="estado-registo" aria-live="polite">Registo: sem sessão</span>
+    <span class="ligacoes" id="registo-ligacoes"></span>
     <button type="button" class="sec peq" id="btn-sessao">Entrar</button>
   </div>
 
@@ -1079,55 +1092,6 @@ var SINAIS = [
 ];
 
 </script>
-<dialog id="dlg-registo" class="nao-imprimir" aria-labelledby="dlg-titulo">
-  <h2 id="dlg-titulo">Registo da HC</h2>
-  <p class="dlg-msg" id="dlg-msg" aria-live="assertive"></p>
-
-  <form id="frm-login" data-passo="login" hidden>
-    <label class="campo">Email <input type="email" id="reg-email" autocomplete="username" required></label>
-    <label class="campo">Password <input type="password" id="reg-pw" autocomplete="current-password" required></label>
-    <div class="dlg-acoes"><button type="button" class="ligacao" id="btn-esqueci">Esqueci-me da password</button><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Entrar</button></div>
-  </form>
-
-  <form id="frm-recuperar" data-passo="recuperar" hidden>
-    <p>Indique o email da sua conta. Recebe um link para definir uma password nova.</p>
-    <label class="campo">Email <input type="email" id="rec-email" autocomplete="username" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Enviar link</button></div>
-  </form>
-
-  <form id="frm-password" data-passo="password" hidden>
-    <p>Defina a sua password (pelo menos 12 caracteres; uma frase curta é mais fácil de lembrar e mais segura).</p>
-    <input type="email" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
-    <label class="campo">Password nova <input type="password" id="pw-nova" autocomplete="new-password" minlength="12" required></label>
-    <label class="campo">Repetir a password <input type="password" id="pw-repetir" autocomplete="new-password" minlength="12" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Guardar password</button></div>
-  </form>
-
-  <form id="frm-inscrever" data-passo="inscrever" hidden>
-    <p>Primeira vez: ative o segundo fator. Leia o código QR com uma aplicação de autenticação
-      (Microsoft Authenticator, Google Authenticator, 1Password…) ou introduza a chave à mão.</p>
-    <img id="mfa-qr" alt="Código QR para a aplicação de autenticação" width="180" height="180">
-    <p class="dica">Chave: <code id="mfa-segredo"></code></p>
-    <label class="campo">Código de 6 algarismos <input type="text" id="mfa-codigo-novo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Ativar e continuar</button></div>
-  </form>
-
-  <form id="frm-codigo" data-passo="codigo" hidden>
-    <label class="campo">Código da aplicação de autenticação <input type="text" id="mfa-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Confirmar</button></div>
-  </form>
-
-  <form id="frm-motivo" data-passo="motivo" hidden>
-    <p>Esta avaliação já está registada. A alteração fica como nova versão, e a anterior mantém-se.</p>
-    <label class="campo">Motivo da correção <textarea id="reg-motivo" rows="2" required></textarea></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Guardar correção</button></div>
-  </form>
-
-  <div data-passo="falha" hidden>
-    <p>Não foi possível registar. O rascunho continua guardado neste separador: corrija o que for indicado e volte a carregar em <em>Guardar no registo</em>.</p>
-    <div class="dlg-acoes"><button type="button" class="prim" data-fechar>Voltar ao formulário</button></div>
-  </div>
-</dialog>
 
 <script>
 /* Lógica do formulário de avaliação inicial — centros de convívio UFMLO.
@@ -1561,6 +1525,9 @@ var SINAIS = [
     try { raw = sessionStorage.getItem(KEY); } catch (err) {}
     if (!raw) return false;
     try { dados = JSON.parse(raw); } catch (err) { return false; }
+    return aplicar(dados);
+  }
+  function aplicar(dados) {
     Array.prototype.forEach.call(form.elements, function (e) {
       if (!e.name || !(e.name in dados)) return;
       if (e.type === "checkbox") e.checked = !!dados[e.name];
@@ -1694,47 +1661,55 @@ var SINAIS = [
   // Para o registo (registo.js): o objeto do formulário e o identificador do rascunho atual.
   window.HCForm = {
     recolher: function () { guardar(); return recolher(); },
-    id: function () { return idAval; }
+    id: function () { return idAval; },
+    // Abre no formulário uma avaliação vinda do registo (para consultar ou corrigir); substitui o rascunho.
+    carregar: function (dados) {
+      form.reset();
+      diagsEl.textContent = ""; medsEl.textContent = "";
+      validados.clear();
+      aplicar(dados);
+      if (!diagsEl.children.length) addDiag();
+      if (!medsEl.children.length) addMed();
+      form.querySelectorAll("textarea").forEach(autosize);
+      atualizar();
+      guardar();
+    }
   };
 })();
 
 </script>
 <script>
-var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publishable_FoEVdikUnlh4SOcOFNXwlA_aTnADXlI", ambiente: "testes" };
+var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publishable_FoEVdikUnlh4SOcOFNXwlA_aTnADXlI", ambiente: "testes",
+                entrar: "../registo/", painel: "../registo/painel/", utente: "../registo/utente/" };
 </script>
 <script>
-/* Registo das avaliações UFMLO na base de dados da HC (Supabase).
-   Fala só com REGISTO.url (a CSP não deixa sair para mais lado nenhum) e só pelas funções públicas
-   do esquema: registar_avaliacao, corrigir_avaliacao, sessao_estado. As tabelas não estão expostas.
-   Sessão: email + password e segundo fator TOTP obrigatório (a base de dados recusa sem aal2).
-   Contas só por convite (gerido pelo Hélder no dashboard): o link do email abre esta página para
-   definir a password; "Esqueci-me da password" envia um link igual.
-   A sessão e o estado do registo ficam em sessionStorage, como o rascunho: morrem com o separador. */
+/* Sessão do registo da HC, partilhada por todas as páginas (entrar, painel, processo, formulário UFMLO).
+   Email + password e segundo fator TOTP obrigatório (a base de dados recusa sem aal2). Contas só por convite:
+   o link do email abre a página com ?token_hash=…&type=invite|recovery (ou #access_token=…, formato de origem)
+   e aqui se define a password. A sessão fica em sessionStorage: morre com o separador e acaba ao fim de
+   15 minutos sem atividade. Fala só com REGISTO.url (a CSP de cada página não deixa sair para mais lado nenhum).
+
+   API: HCSessao.garantir()  → Promise que resolve com sessão aal2 (abre o diálogo se faltar algum passo)
+        HCSessao.rpc(f, args) → chama uma função pública da base de dados
+        HCSessao.ativa()      → true se há sessão com segundo fator
+        HCSessao.terminar()   · HCSessao.aoMudar(fn) · HCSessao.erro(e) (mensagem em português) */
 (function () {
   "use strict";
-  if (typeof REGISTO === "undefined" || !REGISTO.url || !window.HCForm) return;
+  if (typeof REGISTO === "undefined" || !REGISTO.url) return;
 
-  var K_SESSAO = "hc-ufmlo-sessao-v1";
-  var K_REGISTOS = "hc-ufmlo-registos-v1";
+  var K_SESSAO = "hc-registo-sessao-v1";
   var INATIVIDADE_MS = 15 * 60 * 1000;
   var PW_MIN = 12;
-  var TESTES = REGISTO.ambiente === "testes";
   var AQUI = location.origin + location.pathname;
 
-  var btnRegisto = document.getElementById("btn-registo");
-  var btnSessao = document.getElementById("btn-sessao");
-  var estadoReg = document.getElementById("estado-registo");
-  var dlg = document.getElementById("dlg-registo");
-  var passos = dlg.querySelectorAll("[data-passo]");
-  var msg = document.getElementById("dlg-msg");
   var sessao = ler(K_SESSAO);
-  var registos = ler(K_REGISTOS) || {};
   var fatorId = null;
-  var intencao = "entrar";      // "guardar": depois do login grava o formulário; "entrar": só abre a sessão
-  var definirPw = false;        // veio de um link de convite ou recuperação: falta definir a password
-  var proximaMsg = "";          // mensagem para o próximo passo do diálogo (ex.: "Password definida.")
-  var aCorrer = false;
+  var definirPw = false;   // veio de um link de convite ou recuperação: falta definir a password
+  var proximaMsg = "";
+  var pendentes = [];      // quem está à espera de garantir()
+  var ouvintes = [];
   var temporizador = null;
+  var dlg, msg, passos;
 
   function ler(k) { try { return JSON.parse(sessionStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function gravar(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -1745,34 +1720,16 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
       return JSON.parse(atob(p + "===".slice((p.length + 3) % 4))).aal || "aal1";
     } catch (e) { return null; }
   }
+  function ativa() { return !!sessao && aal(sessao.access_token) === "aal2" && !definirPw; }
 
   function guardarSessao(s) {
     sessao = s ? { access_token: s.access_token, refresh_token: s.refresh_token,
                    expira: Date.now() + (+s.expires_in || 3600) * 1000 } : null;
     gravar(K_SESSAO, sessao);
-    mostrarEstado();
+    ouvintes.forEach(function (fn) { try { fn(ativa()); } catch (e) {} });
   }
 
   /* ---------- pedidos ---------- */
-  function pedido(metodo, caminho, corpo, comToken) {
-    var h = { "apikey": REGISTO.chave, "Content-Type": "application/json" };
-    if (comToken && sessao) h["Authorization"] = "Bearer " + sessao.access_token;
-    return fetch(REGISTO.url + caminho, { method: metodo, headers: h, body: corpo == null ? undefined : JSON.stringify(corpo),
-                                          cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
-      .then(function (r) {
-        return r.text().then(function (t) {
-          var d = null;
-          try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
-          if (!r.ok) {
-            var m = d && (d.message || d.msg || d.error_description || d.error) || ("Erro " + r.status);
-            var err = new Error(traduzir(d && (d.error_code || d.code), m)); err.status = r.status; err.codigo = d && (d.code || d.error_code); throw err;
-          }
-          return d;
-        });
-      }, function () { throw new Error("Sem ligação ao registo. O rascunho continua guardado neste separador — tente de novo."); });
-  }
-
-  // Mensagens do serviço de autenticação em português; as da base de dados já vêm em português.
   function traduzir(codigo, m) {
     var t = {
       invalid_credentials: "Email ou password errados.",
@@ -1787,6 +1744,26 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
     return t[codigo] || m;
   }
 
+  function pedido(metodo, caminho, corpo, comToken) {
+    var h = { "apikey": REGISTO.chave, "Content-Type": "application/json" };
+    if (comToken && sessao) h["Authorization"] = "Bearer " + sessao.access_token;
+    return fetch(REGISTO.url + caminho, { method: metodo, headers: h, body: corpo == null ? undefined : JSON.stringify(corpo),
+                                          cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var d = null;
+          try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
+          if (!r.ok) {
+            var m = d && (d.message || d.msg || d.error_description || d.error) || ("Erro " + r.status);
+            var err = new Error(traduzir(d && (d.error_code || d.code), m));
+            err.status = r.status; err.codigo = d && (d.code || d.error_code);
+            throw err;
+          }
+          return d;
+        });
+      }, function () { throw new Error("Sem ligação ao registo. Verifique a rede e tente de novo."); });
+  }
+
   function renovar() {
     if (!sessao) return Promise.reject(new Error("Sessão em falta"));
     if (sessao.expira - Date.now() > 60000) return Promise.resolve();
@@ -1795,39 +1772,120 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
   }
 
   function rpc(funcao, args) {
-    return renovar().then(function () { return pedido("POST", "/rest/v1/rpc/" + funcao, args, true); });
+    return renovar()
+      .then(function () { return pedido("POST", "/rest/v1/rpc/" + funcao, args || {}, true); })
+      .catch(function (e) {
+        // Sessão sem MFA ou expirada do lado do servidor: limpa, para a próxima ação pedir login.
+        if (e.codigo === "28000" || e.status === 401) guardarSessao(null);
+        throw e;
+      });
   }
 
-  /* ---------- interface ---------- */
-  function mostrarEstado() {
-    var n = sessao ? aal(sessao.access_token) : null;
-    btnSessao.textContent = sessao ? "Terminar sessão" : "Entrar";
-    var reg = registos[window.HCForm.id()];
-    btnRegisto.textContent = reg ? "Guardar correção" : "Guardar no registo";
-    if (!sessao) estadoReg.textContent = "Registo: sem sessão";
-    else if (n !== "aal2") estadoReg.textContent = "Registo: falta o segundo fator";
-    else estadoReg.textContent = reg ? "Registado · versão " + reg.versao : "Sessão iniciada · ainda não registado";
+  /* ---------- diálogo ---------- */
+  var HTML_DLG =
+    '<h2 id="dlg-titulo">Registo da HC</h2>' +
+    '<p class="dlg-msg" id="dlg-msg" aria-live="assertive"></p>' +
+    '<form id="frm-login" data-passo="login" hidden>' +
+      '<label class="campo">Email <input type="email" id="reg-email" autocomplete="username" required></label>' +
+      '<label class="campo">Password <input type="password" id="reg-pw" autocomplete="current-password" required></label>' +
+      '<div class="dlg-acoes"><button type="button" class="ligacao" id="btn-esqueci">Esqueci-me da password</button>' +
+      '<button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Entrar</button></div>' +
+    '</form>' +
+    '<form id="frm-recuperar" data-passo="recuperar" hidden>' +
+      '<p>Indique o email da sua conta. Recebe um link para definir uma password nova.</p>' +
+      '<label class="campo">Email <input type="email" id="rec-email" autocomplete="username" required></label>' +
+      '<div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Enviar link</button></div>' +
+    '</form>' +
+    '<form id="frm-password" data-passo="password" hidden>' +
+      '<p>Defina a sua password (pelo menos ' + PW_MIN + ' caracteres; uma frase curta é mais fácil de lembrar e mais segura).</p>' +
+      '<input type="email" autocomplete="username" hidden aria-hidden="true" tabindex="-1">' +
+      '<label class="campo">Password nova <input type="password" id="pw-nova" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<label class="campo">Repetir a password <input type="password" id="pw-repetir" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Guardar password</button></div>' +
+    '</form>' +
+    '<form id="frm-inscrever" data-passo="inscrever" hidden>' +
+      '<p>Primeira vez: ative o segundo fator. Leia o código QR com uma aplicação de autenticação ' +
+      '(Microsoft Authenticator, Google Authenticator, 1Password…) ou introduza a chave à mão.</p>' +
+      '<img id="mfa-qr" alt="Código QR para a aplicação de autenticação" width="180" height="180">' +
+      '<p class="dica">Chave: <code id="mfa-segredo"></code></p>' +
+      '<label class="campo">Código de 6 algarismos <input type="text" id="mfa-codigo-novo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>' +
+      '<div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Ativar e continuar</button></div>' +
+    '</form>' +
+    '<form id="frm-codigo" data-passo="codigo" hidden>' +
+      '<label class="campo">Código da aplicação de autenticação <input type="text" id="mfa-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>' +
+      '<div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Confirmar</button></div>' +
+    '</form>';
+
+  function montar() {
+    if (dlg) return;
+    dlg = document.createElement("dialog");
+    dlg.id = "dlg-registo";
+    dlg.className = "nao-imprimir";
+    dlg.setAttribute("aria-labelledby", "dlg-titulo");
+    dlg.innerHTML = HTML_DLG;
+    document.body.appendChild(dlg);
+    msg = dlg.querySelector("#dlg-msg");
+    passos = dlg.querySelectorAll("[data-passo]");
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); cancelar(); });
+    Array.prototype.forEach.call(dlg.querySelectorAll("[data-fechar]"), function (b) { b.addEventListener("click", cancelar); });
+
+    dlg.querySelector("#frm-login").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = dlg.querySelector("#reg-email").value.trim(), pw = dlg.querySelector("#reg-pw").value;
+      pedido("POST", "/auth/v1/token?grant_type=password", { email: email, password: pw })
+        .then(function (s) { dlg.querySelector("#reg-pw").value = ""; guardarSessao(s); atividade(); continuar(); }, erroDlg);
+    });
+    dlg.querySelector("#btn-esqueci").addEventListener("click", function () {
+      var email = dlg.querySelector("#reg-email").value.trim();
+      passo("recuperar");
+      dlg.querySelector("#rec-email").value = email;
+    });
+    dlg.querySelector("#frm-recuperar").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = dlg.querySelector("#rec-email").value.trim();
+      if (!email) return erroDlg(new Error("Indique o email da conta."));
+      var aviso = "Se existir uma conta com este email, vai receber um link para definir uma password nova. Abra-o neste dispositivo.";
+      var destino = REGISTO.entrar ? new URL(REGISTO.entrar, location.href).href : AQUI;
+      pedido("POST", "/auth/v1/recover?redirect_to=" + encodeURIComponent(destino), { email: email })
+        .then(function () { passo("login", aviso); },
+              function (e) { if (e.codigo === "over_email_send_rate_limit" || e.status === 429) erroDlg(e); else passo("login", aviso); });
+    });
+    dlg.querySelector("#frm-password").addEventListener("submit", function (e) { e.preventDefault(); definirPassword(); });
+    dlg.querySelector("#frm-inscrever").addEventListener("submit", function (e) { e.preventDefault(); verificarCodigo("mfa-codigo-novo"); });
+    dlg.querySelector("#frm-codigo").addEventListener("submit", function (e) { e.preventDefault(); verificarCodigo("mfa-codigo"); });
   }
 
   function passo(nome, texto) {
+    montar();
     Array.prototype.forEach.call(passos, function (p) { p.hidden = p.getAttribute("data-passo") !== nome; });
     msg.textContent = texto || proximaMsg;
-    proximaMsg = "";
     msg.className = "dlg-msg";
+    proximaMsg = "";
     if (!dlg.open) dlg.showModal();
-    var campos = dlg.querySelectorAll('[data-passo="' + nome + '"] input:not([type=email]), [data-passo="' + nome + '"] textarea');
-    Array.prototype.forEach.call(campos, function (c) { c.value = ""; });
-    var foco = dlg.querySelector('[data-passo="' + nome + '"] input:not([hidden]), [data-passo="' + nome + '"] textarea');
+    var sel = '[data-passo="' + nome + '"] ';
+    Array.prototype.forEach.call(dlg.querySelectorAll(sel + "input:not([type=email])"), function (c) { c.value = ""; });
+    var foco = dlg.querySelector(sel + "input:not([hidden])");
     if (foco) foco.focus();
   }
-  function erro(e) {
+  function erroDlg(e) {
+    montar();
     msg.textContent = e && e.message ? e.message : String(e);
     msg.className = "dlg-msg erro";
   }
-  function fechar() { if (dlg.open) dlg.close(); }
+  function fechar() { if (dlg && dlg.open) dlg.close(); }
 
-  /* ---------- fluxo ---------- */
-  // Encaminha para o passo que falta: login → (código) → (password nova) → (inscrever fator) → guardar ou fechar.
+  function concluir() {
+    fechar();
+    var p = pendentes; pendentes = [];
+    p.forEach(function (x) { x.res(sessao); });
+  }
+  function cancelar() {
+    fechar();
+    var p = pendentes; pendentes = [];
+    p.forEach(function (x) { var e = new Error("cancelado"); e.cancelado = true; x.rej(e); });
+  }
+
+  /* ---------- fluxo: login → (código | password nova) → (inscrever fator) → concluído ---------- */
   function continuar() {
     if (!sessao) return passo("login");
     var nivel = aal(sessao.access_token);
@@ -1837,8 +1895,7 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
       var fs = (u.factors || []).filter(function (f) { return f.factor_type === "totp"; });
       var ok = fs.filter(function (f) { return f.status === "verified"; })[0];
       if (ok) { fatorId = ok.id; return passo("codigo"); }
-      // Sem fator: num convite, primeiro a password; depois inscreve o fator.
-      if (definirPw) return passo("password");
+      if (definirPw) return passo("password");   // convite: primeiro a password, depois o fator
       // Inscrições a meio (não verificadas) apagam-se antes de começar outra.
       return Promise.all(fs.map(function (f) { return pedido("DELETE", "/auth/v1/factors/" + f.id, null, true); }))
         .then(function () {
@@ -1847,66 +1904,35 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
         .then(function (f) {
           fatorId = f.id;
           var svg = f.totp.qr_code || "";
-          document.getElementById("mfa-qr").src = svg.indexOf("data:") === 0 ? svg : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-          document.getElementById("mfa-segredo").textContent = f.totp.secret;
+          montar();
+          dlg.querySelector("#mfa-qr").src = svg.indexOf("data:") === 0 ? svg : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+          dlg.querySelector("#mfa-segredo").textContent = f.totp.secret;
           passo("inscrever");
         });
-    }).catch(function (e) { passo("login"); erro(e); });
-  }
-
-  function concluir() {
-    if (intencao === "guardar") return enviar();
-    fechar();
-    mostrarEstado();
-    if (proximaMsg) { estadoReg.textContent = proximaMsg + " " + estadoReg.textContent; proximaMsg = ""; }
+    }).catch(function (e) { passo("login"); erroDlg(e); });
   }
 
   function verificarCodigo(campoId) {
-    var codigo = document.getElementById(campoId).value.replace(/\s/g, "");
-    if (!/^\d{6}$/.test(codigo)) return erro(new Error("O código tem 6 algarismos."));
+    var codigo = dlg.querySelector("#" + campoId).value.replace(/\s/g, "");
+    if (!/^\d{6}$/.test(codigo)) return erroDlg(new Error("O código tem 6 algarismos."));
     pedido("POST", "/auth/v1/factors/" + fatorId + "/challenge", {}, true)
       .then(function (ch) { return pedido("POST", "/auth/v1/factors/" + fatorId + "/verify", { challenge_id: ch.id, code: codigo }, true); })
-      .then(function (s) { guardarSessao(s); atividade(); continuar(); }, erro);
+      .then(function (s) { guardarSessao(s); atividade(); continuar(); }, erroDlg);
   }
 
   function definirPassword() {
-    var a = document.getElementById("pw-nova").value, b = document.getElementById("pw-repetir").value;
-    if (a.length < PW_MIN) return erro(new Error("A password tem de ter pelo menos " + PW_MIN + " caracteres."));
-    if (a !== b) return erro(new Error("As duas passwords não são iguais."));
+    var a = dlg.querySelector("#pw-nova").value, b = dlg.querySelector("#pw-repetir").value;
+    if (a.length < PW_MIN) return erroDlg(new Error("A password tem de ter pelo menos " + PW_MIN + " caracteres."));
+    if (a !== b) return erroDlg(new Error("As duas passwords não são iguais."));
     renovar()
       .then(function () { return pedido("PUT", "/auth/v1/user", { password: a }, true); })
       .then(function () {
         definirPw = false;
         proximaMsg = "Password definida.";
+        guardarSessao(sessao && { access_token: sessao.access_token, refresh_token: sessao.refresh_token,
+                                  expires_in: Math.max(60, (sessao.expira - Date.now()) / 1000) });
         continuar();
-      }, erro);
-  }
-
-  function enviar(motivo) {
-    var dados = window.HCForm.recolher();
-    var reg = registos[dados.__id];
-    if (reg && motivo == null) return passo("motivo");
-    if (aCorrer) return;
-    aCorrer = true;
-    btnRegisto.disabled = true;
-    estadoReg.textContent = "A guardar no registo…";
-    var p = reg
-      ? rpc("corrigir_avaliacao", { p_id: dados.__id, p_dados: dados, p_motivo: motivo })
-      : rpc("registar_avaliacao", { p_dados: dados, p_sintetico: TESTES });
-    p.then(function (r) {
-      registos[dados.__id] = { versao: r.versao };
-      gravar(K_REGISTOS, registos);
-      fechar();
-      mostrarEstado();
-      var avisos = (r.avisos || []).length ? " · Atenção: " + r.avisos.join("; ") : "";
-      var totais = [r.morse_total != null ? "Morse " + r.morse_total : "", r.braden_total != null ? "Braden " + r.braden_total : ""].filter(Boolean).join(" · ");
-      estadoReg.textContent = (r.repetido ? "Já estava registado" : reg ? "Correção guardada" : "Registado") +
-        " · versão " + r.versao + (totais ? " · " + totais : "") + avisos;
-    }, function (e) {
-      mostrarEstado();
-      if (e.codigo === "28000" || e.status === 401) { guardarSessao(null); passo("login", ""); erro(e); return; }
-      passo(reg ? "motivo" : "falha"); erro(e);
-    }).then(function () { aCorrer = false; btnRegisto.disabled = false; });
+      }, erroDlg);
   }
 
   function terminar() {
@@ -1916,22 +1942,22 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
                                                    credentials: "omit", referrerPolicy: "no-referrer" }).catch(function () {});
   }
 
-  // Tablets partilhados: a sessão termina ao fim de 15 minutos sem atividade (o rascunho fica).
+  // Tablets partilhados: a sessão termina ao fim de 15 minutos sem atividade (rascunhos e páginas ficam).
   function atividade() {
     if (temporizador) clearTimeout(temporizador);
-    if (sessao) temporizador = setTimeout(function () { terminar(); estadoReg.textContent = "Sessão terminada por inatividade"; }, INATIVIDADE_MS);
+    if (sessao) temporizador = setTimeout(function () { terminar(); }, INATIVIDADE_MS);
   }
 
   /* ---------- links do email (convite e recuperação) ---------- */
-  // Dois formatos: ?token_hash=…&type=… (recomendado: só se gasta quando esta página o usa, por isso
-  // resiste aos verificadores de links do email) e #access_token=…&type=… (formato de origem da Supabase).
+  // ?token_hash=…&type=… só se gasta quando esta página o usa (resiste aos verificadores de links do email);
+  // #access_token=…&type=… é o formato de origem da Supabase.
   function tratarLink() {
     var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
     var tipo = q.get("type") || h.get("type");
     var limpar = function () { history.replaceState(null, "", AQUI); };
     if (h.get("error") || h.get("error_code")) {
       limpar();
-      passo("login"); erro(new Error(traduzir(h.get("error_code"), h.get("error_description") || "Link inválido.")));
+      passo("login"); erroDlg(new Error(traduzir(h.get("error_code"), h.get("error_description") || "Link inválido.")));
       return true;
     }
     if (q.get("token_hash") && (tipo === "invite" || tipo === "recovery")) {
@@ -1939,64 +1965,312 @@ var REGISTO = { url: "https://rvhevyavbfumnnddfksm.supabase.co", chave: "sb_publ
       limpar();
       terminar();
       pedido("POST", "/auth/v1/verify", { type: tipo, token_hash: th })
-        .then(function (s) { guardarSessao(s); definirPw = true; intencao = "entrar"; atividade(); continuar(); },
-              function (e) { passo("login"); erro(e); });
+        .then(function (s) { definirPw = true; guardarSessao(s); atividade(); continuar(); },
+              function (e) { passo("login"); erroDlg(e); });
       return true;
     }
     if (h.get("access_token") && (tipo === "invite" || tipo === "recovery")) {
       var s = { access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in") };
       limpar();
-      guardarSessao(s); definirPw = true; intencao = "entrar"; atividade(); continuar();
+      definirPw = true; guardarSessao(s); atividade(); continuar();
       return true;
     }
     return false;
   }
 
-  /* ---------- eventos ---------- */
-  btnRegisto.addEventListener("click", function () { intencao = "guardar"; atividade(); continuar(); });
-  btnSessao.addEventListener("click", function () {
-    if (sessao) { terminar(); return; }
-    intencao = "entrar"; continuar();
-  });
-  document.getElementById("frm-login").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var email = document.getElementById("reg-email").value.trim(), pw = document.getElementById("reg-pw").value;
-    pedido("POST", "/auth/v1/token?grant_type=password", { email: email, password: pw })
-      .then(function (s) { document.getElementById("reg-pw").value = ""; guardarSessao(s); atividade(); continuar(); }, erro);
-  });
-  document.getElementById("btn-esqueci").addEventListener("click", function () {
-    var email = document.getElementById("reg-email").value.trim();
-    passo("recuperar");
-    document.getElementById("rec-email").value = email;
-  });
-  document.getElementById("frm-recuperar").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var email = document.getElementById("rec-email").value.trim();
-    if (!email) return erro(new Error("Indique o email da conta."));
-    var aviso = "Se existir uma conta com este email, vai receber um link para definir uma password nova. " +
-                "Abra-o neste dispositivo.";
-    pedido("POST", "/auth/v1/recover?redirect_to=" + encodeURIComponent(AQUI), { email: email })
-      .then(function () { passo("login", aviso); },
-            function (e) { if (e.codigo === "over_email_send_rate_limit" || e.status === 429) erro(e); else passo("login", aviso); });
-  });
-  document.getElementById("frm-password").addEventListener("submit", function (e) { e.preventDefault(); definirPassword(); });
-  document.getElementById("frm-inscrever").addEventListener("submit", function (e) { e.preventDefault(); verificarCodigo("mfa-codigo-novo"); });
-  document.getElementById("frm-codigo").addEventListener("submit", function (e) { e.preventDefault(); verificarCodigo("mfa-codigo"); });
-  document.getElementById("frm-motivo").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var m = document.getElementById("reg-motivo").value.trim();
-    if (m.length < 5) return erro(new Error("Indique o motivo da correção (mín. 5 caracteres)."));
-    enviar(m);
-  });
-  Array.prototype.forEach.call(dlg.querySelectorAll("[data-fechar]"), function (b) { b.addEventListener("click", fechar); });
+  window.HCSessao = {
+    garantir: function () {
+      if (ativa()) return renovar().then(function () { return sessao; }, function () { return HCSessao.garantir(); });
+      return new Promise(function (res, rej) { pendentes.push({ res: res, rej: rej }); continuar(); });
+    },
+    rpc: rpc,
+    ativa: ativa,
+    terminar: terminar,
+    aoMudar: function (fn) { ouvintes.push(fn); },
+    erro: function (e) { return e && e.message ? e.message : String(e); },
+    linkPendente: function () {
+      var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+      return !!(q.get("token_hash") || h.get("access_token") || h.get("error_code"));
+    }
+  };
+
   ["input", "change", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, atividade, { passive: true }); });
-  document.addEventListener("hc:limpo", mostrarEstado);
+  atividade();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tratarLink); else tratarLink();
+  window.addEventListener("hashchange", tratarLink);
+})();
+
+</script>
+<script>
+/* Peças de interface partilhadas pelas páginas do registo: elementos, janelas modais, datas e identificadores. */
+(function () {
+  "use strict";
+
+  function el(tag, attrs) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "texto") e.textContent = v;
+      else if (k === "html") e.innerHTML = v;
+      else if (k.indexOf("on") === 0 && typeof v === "function") e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var f = arguments[i];
+      if (f == null || f === false) continue;
+      (Array.isArray(f) ? f : [f]).forEach(function (x) {
+        if (x == null || x === false) return;
+        e.appendChild(typeof x === "string" || typeof x === "number" ? document.createTextNode(String(x)) : x);
+      });
+    }
+    return e;
+  }
+
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hojeISO() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function horaAgora() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  // "2026-11-04" ou ISO com hora → "04/11/2026" (data civil, sem mudar de dia por fuso)
+  function data(iso) {
+    if (!iso) return "—";
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (m) return m[3] + "/" + m[2] + "/" + m[1];
+    var d = new Date(iso);
+    return isNaN(d) ? "—" : pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  function dataHora(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? "—" : data(iso) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function haDias(iso) {
+    if (!iso) return null;
+    return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  }
+  function num(v) { return v == null ? "—" : String(v).replace(".", ","); }
+
+  /* Janela modal com formulário. opts: { titulo, corpo (Node), confirmar, perigo, aoConfirmar(form) → Promise }.
+     Erros do aoConfirmar aparecem na própria janela; a janela fecha quando a promessa resolve. */
+  function modal(opts) {
+    var msg = el("p", { "class": "dlg-msg", "aria-live": "assertive" });
+    var btnOk = el("button", { "class": opts.perigo ? "perigo" : "prim", type: "submit", texto: opts.confirmar || "Guardar" });
+    var form = el("form", { "class": "modal-form", novalidate: true },
+      opts.corpo, msg,
+      el("div", { "class": "dlg-acoes" },
+        el("button", { type: "button", "class": "sec", texto: "Cancelar", onclick: function () { fechar(); } }),
+        btnOk));
+    var d = el("dialog", { "class": "modal nao-imprimir", "aria-label": opts.titulo }, el("h2", { texto: opts.titulo }), form);
+    function fechar() { d.close(); d.remove(); if (opts.aoFechar) opts.aoFechar(); }
+    d.addEventListener("cancel", function (e) { e.preventDefault(); fechar(); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      msg.textContent = ""; msg.className = "dlg-msg";
+      btnOk.disabled = true;
+      Promise.resolve().then(function () { return opts.aoConfirmar(form); })
+        .then(function (r) { if (r !== false) fechar(); }, function (err) {
+          if (err && err.cancelado) return;
+          msg.textContent = window.HCSessao ? HCSessao.erro(err) : String(err);
+          msg.className = "dlg-msg erro";
+        })
+        .then(function () { btnOk.disabled = false; });
+    });
+    document.body.appendChild(d);
+    d.showModal();
+    var foco = form.querySelector("input:not([type=hidden]), select, textarea");
+    if (foco) foco.focus();
+    return { fechar: fechar, dialogo: d };
+  }
+
+  function campo(rotulo, controlo, extra) {
+    return el("label", { "class": "campo" + (extra ? " " + extra : "") }, rotulo, controlo);
+  }
+
+  function identificadores(lista) {
+    return (lista || []).map(function (i) { return (i.tipo === "HC" ? "SNS " : i.tipo === "TAX" ? "NIF " : i.tipo + " ") + i.valor; }).join(" · ");
+  }
+
+  var CENTROS = { arrabida: "Centro Social da Arrábida", es_massarelos: "Espaço Sénior de Massarelos", am_massarelos: "Associação de Moradores de Massarelos" };
+  var MOTIVOS = { alta: "Alta", transferencia: "Transferência", obito: "Óbito", desistencia: "Desistência", outro: "Outro" };
+  var TIPOS = { avaliacao_inicial: "Avaliação inicial", reavaliacao: "Reavaliação", nota: "Nota de evolução" };
+
+  window.HCUI = { el: el, uuid: uuid, hojeISO: hojeISO, horaAgora: horaAgora, data: data, dataHora: dataHora,
+                  haDias: haDias, num: num, modal: modal, campo: campo, identificadores: identificadores,
+                  CENTROS: CENTROS, MOTIVOS: MOTIVOS, TIPOS: TIPOS };
+})();
+
+</script>
+<script>
+/* Formulário UFMLO ligado ao registo da HC. A sessão (login, MFA, convite, recuperação) é do HCSessao
+   (src/registo/sessao.js); aqui só se grava a avaliação inicial, se corrige e se reabre.
+   · Gravar: registar_avaliacao. Se a base de dados encontrar utentes parecidos sem identificador comum,
+     nada é gravado e pergunta-se "é este utente?" ou "é outro?" (regras da migração 006).
+   · Reenvios seguintes do mesmo rascunho são correções com motivo, sobre a versão que se tem (p_versao_base).
+   · ?avaliacao=<id> abre uma avaliação já registada, para consultar ou corrigir.
+   O estado do registo fica em sessionStorage, como o rascunho: morre com o separador. */
+(function () {
+  "use strict";
+  if (typeof REGISTO === "undefined" || !REGISTO.url || !window.HCForm || !window.HCSessao || !window.HCUI) return;
+
+  var K_REGISTOS = "hc-ufmlo-registos-v2";
+  var TESTES = REGISTO.ambiente === "testes";
+  var el = HCUI.el;
+
+  var btnRegisto = document.getElementById("btn-registo");
+  var btnSessao = document.getElementById("btn-sessao");
+  var estadoReg = document.getElementById("estado-registo");
+  var ligacoes = document.getElementById("registo-ligacoes");
+  var registos = ler() || {};
+  var aCorrer = false;
+
+  function ler() { try { return JSON.parse(sessionStorage.getItem(K_REGISTOS) || "null"); } catch (e) { return null; } }
+  function gravar() { try { sessionStorage.setItem(K_REGISTOS, JSON.stringify(registos)); } catch (e) {} }
+
+  function mostrarEstado(texto) {
+    var reg = registos[HCForm.id()];
+    btnRegisto.textContent = reg ? "Guardar correção" : "Guardar no registo";
+    btnSessao.textContent = HCSessao.ativa() ? "Terminar sessão" : "Entrar";
+    if (texto) estadoReg.textContent = texto;
+    else if (!HCSessao.ativa()) estadoReg.textContent = "Registo: sem sessão";
+    else estadoReg.textContent = reg ? "Registado · versão " + reg.versao : "Sessão iniciada · ainda não registado";
+    ligacoes.textContent = "";
+    if (HCSessao.ativa() && REGISTO.painel) ligacoes.appendChild(el("a", { href: REGISTO.painel, texto: "Painel" }));
+    if (reg && reg.ehr && REGISTO.utente) ligacoes.appendChild(el("a", { href: REGISTO.utente + "?p=" + reg.ehr, texto: "Abrir processo" }));
+  }
+
+  function resumo(r, verbo) {
+    var totais = [r.morse_total != null ? "Morse " + r.morse_total : "", r.braden_total != null ? "Braden " + r.braden_total : ""].filter(Boolean).join(" · ");
+    var avisos = (r.avisos || []).length ? " · Atenção: " + r.avisos.join("; ") : "";
+    return verbo + " · versão " + r.versao + (totais ? " · " + totais : "") + avisos;
+  }
+
+  function guardou(id, r, verbo) {
+    registos[id] = { versao: r.versao, ehr: r.ehr_id || (registos[id] && registos[id].ehr) };
+    gravar();
+    mostrarEstado(resumo(r, r.repetido ? "Já estava registado" : verbo));
+  }
+
+  /* ---------- avaliação nova ---------- */
+  function registar(dados, opcoes) {
+    var args = { p_dados: dados, p_sintetico: TESTES };
+    if (opcoes && opcoes.ehr) args.p_ehr_existente = opcoes.ehr;
+    if (opcoes && opcoes.novo) args.p_utente_novo = true;
+    return HCSessao.rpc("registar_avaliacao", args).then(function (r) {
+      if (r.possivel_duplicado) { escolherUtente(dados, r.candidatos); return; }
+      guardou(dados.__id, r, "Registado");
+    });
+  }
+
+  // Utentes parecidos sem identificador comum: a enfermeira decide; até lá nada fica gravado.
+  function escolherUtente(dados, candidatos) {
+    var visiveis = candidatos.filter(function (c) { return !c.outro_centro; });
+    var ocultos = candidatos.filter(function (c) { return c.outro_centro; });
+    var opcoes = visiveis.map(function (c, i) {
+      return el("label", { "class": "opcao" },
+        el("input", { type: "radio", name: "utente", value: c.ehr_id, checked: i === 0 }),
+        el("span", null, el("strong", { texto: c.nome }), " · nasc. " + HCUI.data(c.data_nasc),
+           c.centro_id ? " · " + (HCUI.CENTROS[c.centro_id] || c.centro_id) : ""));
+    });
+    opcoes.push(el("label", { "class": "opcao" },
+      el("input", { type: "radio", name: "utente", value: "novo", checked: !visiveis.length }),
+      el("span", null, el("strong", { texto: "É outra pessoa" }), " — criar um processo novo para " + dados.u_nome)));
+    var corpo = el("div", null,
+      el("p", null, "Já existe no registo um utente com dados parecidos (data de nascimento e nome), mas sem o mesmo NIF ou n.º SNS. ",
+         "Nada foi gravado. Confirme com o utente antes de escolher."),
+      ocultos.length ? el("p", { "class": "aviso-dup" }, "Há também um possível utente igual noutro centro (" +
+        ocultos.map(function (c) { return HCUI.CENTROS[c.centro_id] || "outro centro"; }).join(", ") +
+        "). Se for a mesma pessoa, fale com a coordenação antes de criar um processo novo.") : null,
+      el("fieldset", { "class": "opcoes" }, el("legend", { texto: "Esta pessoa é…" }), opcoes));
+    HCUI.modal({
+      titulo: "Possível utente repetido",
+      corpo: corpo,
+      confirmar: "Continuar",
+      aoConfirmar: function (f) {
+        var v = (f.querySelector("input[name=utente]:checked") || {}).value;
+        if (!v) throw new Error("Escolha uma opção.");
+        return HCSessao.rpc("registar_avaliacao", v === "novo"
+          ? { p_dados: dados, p_sintetico: TESTES, p_utente_novo: true }
+          : { p_dados: dados, p_sintetico: TESTES, p_ehr_existente: v })
+          .then(function (r) {
+            if (r.possivel_duplicado) throw new Error("A base de dados voltou a encontrar candidatos. Recarregue a página.");
+            guardou(dados.__id, r, "Registado");
+          });
+      }
+    });
+  }
+
+  /* ---------- correção ---------- */
+  function corrigir(dados) {
+    var reg = registos[dados.__id];
+    var motivo = el("textarea", { id: "reg-motivo", rows: "2", required: true });
+    HCUI.modal({
+      titulo: "Guardar correção",
+      corpo: el("div", null,
+        el("p", null, "Esta avaliação já está registada (versão " + reg.versao + "). A alteração fica como versão nova e a anterior mantém-se."),
+        HCUI.campo("Motivo da correção", motivo)),
+      confirmar: "Guardar correção",
+      aoConfirmar: function () {
+        var m = motivo.value.trim();
+        if (m.length < 5) throw new Error("Indique o motivo da correção (mín. 5 caracteres).");
+        return HCSessao.rpc("corrigir_avaliacao", { p_id: dados.__id, p_dados: dados, p_motivo: m, p_versao_base: reg.versao })
+          .then(function (r) { guardou(dados.__id, r, "Correção guardada"); });
+      }
+    });
+  }
+
+  function enviar() {
+    if (aCorrer) return;
+    var dados = HCForm.recolher();
+    if (registos[dados.__id]) return corrigir(dados);
+    aCorrer = true;
+    btnRegisto.disabled = true;
+    estadoReg.textContent = "A guardar no registo…";
+    registar(dados).catch(function (e) {
+      mostrarEstado();
+      HCUI.modal({ titulo: "Não foi possível registar", confirmar: "Voltar ao formulário",
+        corpo: el("div", null, el("p", { "class": "dlg-msg erro", texto: HCSessao.erro(e) }),
+          el("p", null, "O rascunho continua guardado neste separador: corrija o que for indicado e volte a carregar em «Guardar no registo».")),
+        aoConfirmar: function () {} });
+    }).then(function () { aCorrer = false; btnRegisto.disabled = false; });
+  }
+
+  /* ---------- reabrir uma avaliação registada ---------- */
+  function abrir(id) {
+    history.replaceState(null, "", location.pathname);
+    HCSessao.garantir()
+      .then(function () { return HCSessao.rpc("obter_avaliacao", { p_id: id }); })
+      .then(function (r) {
+        if (r.tipo !== "avaliacao_inicial") throw new Error("Este registo não é uma avaliação inicial.");
+        HCForm.carregar(r.dados);
+        registos[id] = { versao: r.versao, ehr: r.ehr_id };
+        gravar();
+        mostrarEstado("Avaliação de " + HCUI.data(r.dados.v_data) + " aberta · versão " + r.versao +
+                      (r.editavel ? " · alterações guardam-se como correção" : " · só consulta"));
+        if (!r.editavel) btnRegisto.disabled = true;
+      })
+      .catch(function (e) { if (!e.cancelado) mostrarEstado("Não foi possível abrir: " + HCSessao.erro(e)); });
+  }
+
+  btnRegisto.addEventListener("click", function () {
+    HCSessao.garantir().then(function () { mostrarEstado(); enviar(); }, function () { mostrarEstado(); });
+  });
+  btnSessao.addEventListener("click", function () {
+    if (HCSessao.ativa()) { HCSessao.terminar(); return; }
+    HCSessao.garantir().then(function () { mostrarEstado(); }, function () {});
+  });
+  HCSessao.aoMudar(function () { mostrarEstado(); });
+  document.addEventListener("hc:limpo", function () { btnRegisto.disabled = false; mostrarEstado(); });
 
   if (TESTES) document.getElementById("faixa-testes").hidden = false;
   mostrarEstado();
-  atividade();
-  tratarLink();
-  window.addEventListener("hashchange", tratarLink);  // link aberto com a página já carregada neste separador
+  var q = new URLSearchParams(location.search);
+  if (q.get("avaliacao") && /^[0-9a-f-]{36}$/.test(q.get("avaliacao"))) abrir(q.get("avaliacao"));
 })();
 
 </script>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Só um destino de rede: o registo da HC ({{REGISTO_URL}}), com sessão de password + segundo fator.
+     Tudo o resto (fontes, logótipo, CSS, JS) vai embebido. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src {{REGISTO_URL}}; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{TITULO}} · Registo UFMLO · HC</title>
+<style>
+@font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("{{FONT_LATO_400}}") format("woff2"); }
+@font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("{{FONT_LATO_700}}") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-weight: 300 700; font-style: normal; font-display: swap; src: url("{{FONT_MONTSERRAT}}") format("woff2-variations"); }
+{{BASE_CSS}}
+{{TEMA_CSS}}
+</style>
+<script>
+{{TEMA_JS}}
+</script>
+</head>
+<body>
+<main class="folha">
+  <div class="faixa" aria-hidden="true"></div>
+  <header class="cab">
+    <img src="{{LOGO_PNG}}" alt="HC Healthcare &amp; Innovation">
+    <div class="doc-id">Registo de avaliações · confidencial<br>Contém dados de saúde (RGPD art. 9.º)</div>
+  </header>
+  <div class="testes nao-imprimir" id="faixa-testes" hidden role="alert">
+    <strong>Ambiente de testes.</strong> Use só dados fictícios — nada do que estiver aqui é um registo clínico.
+  </div>
+{{CORPO}}
+  <footer class="legal">HC Healthcare &amp; Innovation · Intuição e Consenso, Lda · Registo de avaliações dos centros de convívio UFMLO.
+    Cada consulta e cada alteração ficam registadas.</footer>
+</main>
+
+<script>
+var REGISTO = { url: "{{REGISTO_URL}}", chave: "{{REGISTO_CHAVE}}", ambiente: "{{REGISTO_AMBIENTE}}",
+                entrar: "{{REGISTO_ENTRAR}}", painel: "{{REGISTO_PAINEL}}", utente: "{{REGISTO_UTENTE}}", avaliacao: "{{REGISTO_AVALIACAO}}" };
+</script>
+<script>
+{{EXTRA_JS}}
+</script>
+<script>
+{{SESSAO_JS}}
+</script>
+<script>
+{{UI_JS}}
+</script>
+<script>
+{{PAGINA_JS}}
+</script>
+</body>
+</html>

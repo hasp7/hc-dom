@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Constrói o site hc-dom: cada página sai como ficheiro HTML único e autossuficiente.
 
-Páginas: índice, eval-hc-patient/, ufmlo/, barthel/, morse/, braden/, esc-zarit/. As escalas vêm de src/shared/escalas.js.
+Páginas: índice, eval-hc-patient/, ufmlo/, barthel/, morse/, braden/, esc-zarit/ e o registo UFMLO (registo/, registo/painel/, registo/utente/). As escalas vêm de src/shared/escalas.js.
 
 Embebe scripts, logótipo e fontes (assets/) para que o site funcione igual no GitHub Pages,
 offline ou enviado por email — sem nenhum pedido de rede. Sem dependências: só biblioteca padrão.
@@ -50,6 +50,35 @@ REGISTO_UFMLO = {
     "{{REGISTO_AMBIENTE}}": "testes",
 }
 
+# Onde vive cada página do registo (pasta servida). As ligações entre elas são relativas, por isso funcionam
+# igual em localhost, no GitHub Pages (/hc-dom/…) e num domínio próprio.
+ROTAS_REGISTO = {"entrar": "registo", "painel": "registo/painel", "utente": "registo/utente", "avaliacao": "ufmlo"}
+
+
+def rotas_desde(pasta: str) -> dict:
+    """Marcadores {{REGISTO_ENTRAR}} … com o caminho relativo de `pasta` para cada página (sempre a acabar em /)."""
+    import posixpath
+    return {"{{REGISTO_%s}}" % k.upper(): "./" if v == pasta else posixpath.relpath(v, pasta) + "/"
+            for k, v in ROTAS_REGISTO.items()}
+
+
+def pagina_registo(nome: str, titulo: str, extra_js=None) -> dict:
+    pasta = ROTAS_REGISTO[nome]
+    scripts = {
+        "{{BASE_CSS}}": SRC / "registo" / "base.css",
+        "{{SESSAO_JS}}": SRC / "registo" / "sessao.js",
+        "{{UI_JS}}": SRC / "registo" / "ui.js",
+        "{{PAGINA_JS}}": SRC / "registo" / (nome + ".js"),
+    }
+    textos = {**REGISTO_UFMLO, **rotas_desde(pasta), "{{TITULO}}": titulo,
+              "{{CORPO}}": (SRC / "registo" / (nome + ".corpo.html")).read_text(encoding="utf-8")}
+    if extra_js:
+        scripts["{{EXTRA_JS}}"] = extra_js
+    else:
+        textos["{{EXTRA_JS}}"] = ""
+    return dict(template=SRC / "registo" / "pagina.src.html", scripts=scripts, textos=textos,
+                saida=RAIZ / pasta / "index.html")
+
 
 def config_escala(chave, nome, itens, classes, faixas, fonte, info, divisor="null"):
     return (f'var ESCALA = {{ chave: "{chave}", nome: "{nome}", itens: {itens}, classes: {classes}, '
@@ -77,9 +106,11 @@ PAGINAS = [
             "{{ESCALAS_JS}}": ESCALAS_JS,
             "{{DADOS_JS}}": SRC / "eval-hc-patient" / "dados.js",
             "{{APP_JS}}": SRC / "ufmlo" / "app.js",
+            "{{SESSAO_JS}}": SRC / "registo" / "sessao.js",
+            "{{UI_JS}}": SRC / "registo" / "ui.js",
             "{{REGISTO_JS}}": SRC / "ufmlo" / "registo.js",
         },
-        textos=REGISTO_UFMLO,
+        textos={**REGISTO_UFMLO, **rotas_desde(ROTAS_REGISTO["avaliacao"])},
         saida=RAIZ / "ufmlo" / "index.html",
     ),
     dict(
@@ -121,6 +152,10 @@ PAGINAS = [
         textos={},
         saida=RAIZ / "esc-zarit" / "index.html",
     ),
+    # Registo UFMLO: entrada, painel e processo do utente (sessão e interface partilhadas em src/registo/)
+    pagina_registo("entrar", "Entrar"),
+    pagina_registo("painel", "Painel"),
+    pagina_registo("utente", "Processo do utente", extra_js=ESCALAS_JS),
 ]
 
 

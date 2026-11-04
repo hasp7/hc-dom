@@ -105,6 +105,18 @@ dialog#dlg-registo code { word-break: break-all; }
 button.ligacao { border: 0; background: none; color: var(--hc-petroleo); text-decoration: underline; padding: 6px 4px; margin-right: auto; font-weight: 400; }
 .dlg-msg { margin: 0; font-size: 14px; min-height: 0; }
 .dlg-msg.erro { color: var(--hc-laranja-forte); font-weight: 700; }
+.barra-reg .ligacoes { display: flex; gap: 12px; font-size: 14px; }
+.barra-reg .ligacoes a { color: var(--hc-petroleo); font-weight: 700; }
+dialog.modal { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--hc-linha); border-radius: 10px;
+  padding: 20px; background: var(--sup); color: var(--hc-texto); box-shadow: 0 8px 32px var(--sombra); }
+dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
+dialog.modal h2 { margin-top: 0; }
+.modal-form { display: flex; flex-direction: column; gap: 12px; }
+fieldset.opcoes { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+fieldset.opcoes legend { font-weight: 700; color: var(--hc-petroleo); margin-bottom: 4px; }
+label.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--campo-borda); border-radius: 6px; cursor: pointer; }
+label.opcao:has(input:checked) { border-color: var(--hc-petroleo); background: var(--turq-suave); }
+.aviso-dup { background: var(--lar-suave); border-left: 4px solid var(--hc-laranja-forte); padding: 8px 12px; font-size: 14px; }
 .dica { font-size: 13px; color: var(--hc-texto-sec); margin: 2px 0 8px; }
 
 /* Grelha de campos */
@@ -293,6 +305,7 @@ input.invalido { border-color: var(--hc-laranja-forte); background: var(--lar-su
   </div>
   <div class="barra-reg nao-imprimir">
     <span class="estado" id="estado-registo" aria-live="polite">Registo: sem sessão</span>
+    <span class="ligacoes" id="registo-ligacoes"></span>
     <button type="button" class="sec peq" id="btn-sessao">Entrar</button>
   </div>
 
@@ -600,61 +613,19 @@ input.invalido { border-color: var(--hc-laranja-forte); background: var(--lar-su
 <script>
 {{DADOS_JS}}
 </script>
-<dialog id="dlg-registo" class="nao-imprimir" aria-labelledby="dlg-titulo">
-  <h2 id="dlg-titulo">Registo da HC</h2>
-  <p class="dlg-msg" id="dlg-msg" aria-live="assertive"></p>
-
-  <form id="frm-login" data-passo="login" hidden>
-    <label class="campo">Email <input type="email" id="reg-email" autocomplete="username" required></label>
-    <label class="campo">Password <input type="password" id="reg-pw" autocomplete="current-password" required></label>
-    <div class="dlg-acoes"><button type="button" class="ligacao" id="btn-esqueci">Esqueci-me da password</button><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Entrar</button></div>
-  </form>
-
-  <form id="frm-recuperar" data-passo="recuperar" hidden>
-    <p>Indique o email da sua conta. Recebe um link para definir uma password nova.</p>
-    <label class="campo">Email <input type="email" id="rec-email" autocomplete="username" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Enviar link</button></div>
-  </form>
-
-  <form id="frm-password" data-passo="password" hidden>
-    <p>Defina a sua password (pelo menos 12 caracteres; uma frase curta é mais fácil de lembrar e mais segura).</p>
-    <input type="email" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
-    <label class="campo">Password nova <input type="password" id="pw-nova" autocomplete="new-password" minlength="12" required></label>
-    <label class="campo">Repetir a password <input type="password" id="pw-repetir" autocomplete="new-password" minlength="12" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Guardar password</button></div>
-  </form>
-
-  <form id="frm-inscrever" data-passo="inscrever" hidden>
-    <p>Primeira vez: ative o segundo fator. Leia o código QR com uma aplicação de autenticação
-      (Microsoft Authenticator, Google Authenticator, 1Password…) ou introduza a chave à mão.</p>
-    <img id="mfa-qr" alt="Código QR para a aplicação de autenticação" width="180" height="180">
-    <p class="dica">Chave: <code id="mfa-segredo"></code></p>
-    <label class="campo">Código de 6 algarismos <input type="text" id="mfa-codigo-novo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Ativar e continuar</button></div>
-  </form>
-
-  <form id="frm-codigo" data-passo="codigo" hidden>
-    <label class="campo">Código da aplicação de autenticação <input type="text" id="mfa-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Confirmar</button></div>
-  </form>
-
-  <form id="frm-motivo" data-passo="motivo" hidden>
-    <p>Esta avaliação já está registada. A alteração fica como nova versão, e a anterior mantém-se.</p>
-    <label class="campo">Motivo da correção <textarea id="reg-motivo" rows="2" required></textarea></label>
-    <div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Guardar correção</button></div>
-  </form>
-
-  <div data-passo="falha" hidden>
-    <p>Não foi possível registar. O rascunho continua guardado neste separador: corrija o que for indicado e volte a carregar em <em>Guardar no registo</em>.</p>
-    <div class="dlg-acoes"><button type="button" class="prim" data-fechar>Voltar ao formulário</button></div>
-  </div>
-</dialog>
 
 <script>
 {{APP_JS}}
 </script>
 <script>
-var REGISTO = { url: "{{REGISTO_URL}}", chave: "{{REGISTO_CHAVE}}", ambiente: "{{REGISTO_AMBIENTE}}" };
+var REGISTO = { url: "{{REGISTO_URL}}", chave: "{{REGISTO_CHAVE}}", ambiente: "{{REGISTO_AMBIENTE}}",
+                entrar: "{{REGISTO_ENTRAR}}", painel: "{{REGISTO_PAINEL}}", utente: "{{REGISTO_UTENTE}}" };
+</script>
+<script>
+{{SESSAO_JS}}
+</script>
+<script>
+{{UI_JS}}
 </script>
 <script>
 {{REGISTO_JS}}

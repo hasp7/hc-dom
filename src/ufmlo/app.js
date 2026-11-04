@@ -429,6 +429,9 @@
     try { raw = sessionStorage.getItem(KEY); } catch (err) {}
     if (!raw) return false;
     try { dados = JSON.parse(raw); } catch (err) { return false; }
+    return aplicar(dados);
+  }
+  function aplicar(dados) {
     Array.prototype.forEach.call(form.elements, function (e) {
       if (!e.name || !(e.name in dados)) return;
       if (e.type === "checkbox") e.checked = !!dados[e.name];
@@ -562,6 +565,18 @@
   // Para o registo (registo.js): o objeto do formulário e o identificador do rascunho atual.
   window.HCForm = {
     recolher: function () { guardar(); return recolher(); },
-    id: function () { return idAval; }
+    id: function () { return idAval; },
+    // Abre no formulário uma avaliação vinda do registo (para consultar ou corrigir); substitui o rascunho.
+    carregar: function (dados) {
+      form.reset();
+      diagsEl.textContent = ""; medsEl.textContent = "";
+      validados.clear();
+      aplicar(dados);
+      if (!diagsEl.children.length) addDiag();
+      if (!medsEl.children.length) addMed();
+      form.querySelectorAll("textarea").forEach(autosize);
+      atualizar();
+      guardar();
+    }
   };
 })();
