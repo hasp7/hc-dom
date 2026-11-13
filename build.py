@@ -19,6 +19,8 @@ SRC = RAIZ / "src"
 # Derivados de claude/design-md/hc/assets/ (hasp-HQ). Se a marca mudar, recopiar de lá.
 EMBEBER = {
     "{{LOGO_PNG}}": (ASSETS / "hc-logo-horizontal.png", "image/png"),
+    # Logótipo branco sem fundo (inbox/hc_identidade_v1.0/HC_2000x1000px_branco(semfundo).png, aparado e a 900 px)
+    "{{LOGO_BRANCO_PNG}}": (ASSETS / "hc-logo-branco.png", "image/png"),
     "{{FONT_LATO_400}}": (ASSETS / "fonts" / "lato-400.woff2", "font/woff2"),
     "{{FONT_LATO_700}}": (ASSETS / "fonts" / "lato-700.woff2", "font/woff2"),
     "{{FONT_MONTSERRAT}}": (ASSETS / "fonts" / "montserrat-var.woff2", "font/woff2"),
@@ -60,6 +62,20 @@ def rotas_desde(pasta: str) -> dict:
     import posixpath
     return {"{{REGISTO_%s}}" % k.upper(): "./" if v == pasta else posixpath.relpath(v, pasta) + "/"
             for k, v in ROTAS_REGISTO.items()}
+
+
+def pagina_entrada() -> dict:
+    """Página de entrada do registo: fundo azul-petróleo, caixa de login com os logótipos HC e UFLOM, sem nada da aplicação."""
+    pasta = ROTAS_REGISTO["entrar"]
+    return dict(
+        template=SRC / "registo" / "entrar.src.html",
+        scripts={"{{BASE_CSS}}": SRC / "registo" / "base.css", "{{SESSAO_JS}}": SRC / "registo" / "sessao.js",
+                 "{{PAGINA_JS}}": SRC / "registo" / "entrar.js"},
+        # Logótipo da UFLOM redesenhado em vetor a partir de uma fotografia do cartaz; em linha para usar as fontes da página
+        textos={**REGISTO_UFMLO, **rotas_desde(pasta),
+                "{{UFLOM_SVG}}": (ASSETS / "uflom-logo.svg").read_text(encoding="utf-8")},
+        saida=RAIZ / pasta / "index.html",
+    )
 
 
 def pagina_registo(nome: str, titulo: str, extra_js=None) -> dict:
@@ -153,7 +169,7 @@ PAGINAS = [
         saida=RAIZ / "esc-zarit" / "index.html",
     ),
     # Registo UFMLO: entrada, painel e processo do utente (sessão e interface partilhadas em src/registo/)
-    pagina_registo("entrar", "Entrar"),
+    pagina_entrada(),
     pagina_registo("painel", "Painel"),
     pagina_registo("utente", "Processo do utente", extra_js=ESCALAS_JS),
 ]

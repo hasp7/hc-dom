@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 436" role="img" aria-labelledby="uflom-titulo">
+  <title id="uflom-titulo">União das Freguesias de Lordelo do Ouro e Massarelos (UFLOM)</title>
+  <defs><clipPath id="uflom-circulo"><circle cx="200" cy="190" r="165"/></clipPath></defs>
+  <g clip-path="url(#uflom-circulo)">
+    <rect x="0" y="0" width="400" height="400" fill="#5b4c48"/>
+    <path d="M60,214 Q200,70 340,214" fill="none" stroke="#f4f0ee" stroke-width="9"/>
+    <g fill="#f4f0ee"><rect x="80.7" y="121" width="5.2" height="71.0"/><rect x="104.1" y="121" width="5.2" height="53.0"/><rect x="127.4" y="121" width="5.2" height="39.0"/><rect x="150.7" y="121" width="5.2" height="29.0"/><rect x="174.1" y="121" width="5.2" height="23.0"/><rect x="197.4" y="121" width="5.2" height="21.0"/><rect x="220.7" y="121" width="5.2" height="23.0"/><rect x="244.1" y="121" width="5.2" height="29.0"/><rect x="267.4" y="121" width="5.2" height="39.0"/><rect x="290.7" y="121" width="5.2" height="53.0"/><rect x="314.1" y="121" width="5.2" height="71.0"/></g>
+    <path d="M20,212 Q200,246 380,240 L380,298 Q200,294 20,252 Z" fill="#f4f0ee"/>
+    <path d="M20,252 Q200,294 380,298 L380,400 L20,400 Z" fill="#5e2731"/>
+  </g>
+  <rect x="24" y="112" width="352" height="10" rx="2" fill="#f4f0ee"/>
+  <rect x="24" y="112" width="352" height="10" rx="2" fill="none" stroke="#5b4c48" stroke-width="1.5"/>
+  <path id="uflom-faixa" d="M58,238 Q200,268 352,272" fill="none"/>
+  <text font-family="Optima, Candara, 'Gill Sans', Lato, sans-serif" font-size="17.5" fill="#5b4c48">
+    <textPath href="#uflom-faixa" startOffset="50%" text-anchor="middle">Lordelo do Ouro e Massarelos</textPath>
+  </text>
+  <text x="200" y="341" text-anchor="middle" font-family="Optima, Candara, 'Gill Sans', Lato, sans-serif"
+        font-size="43" letter-spacing="2.5" fill="#f4f0ee">UFLOM</text>
+  <g font-family="Optima, Candara, 'Gill Sans', Lato, sans-serif" font-size="18.5" letter-spacing="0.6" fill="#5e2731" text-anchor="middle">
+    <text x="200" y="392">UNIÃO DAS FREGUESIAS DE</text>
+    <text x="200" y="417">LORDELO DO OURO E MASSARELOS</text>
+  </g>
+</svg>

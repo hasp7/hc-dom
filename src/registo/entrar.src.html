@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Página de entrada: só a caixa de login. Nada da aplicação aparece antes da sessão com segundo fator.
+     Único destino de rede: o registo da HC ({{REGISTO_URL}}). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src {{REGISTO_URL}}; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Entrar · Profissional de Saúde da HC</title>
+<style>
+@font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("{{FONT_LATO_400}}") format("woff2"); }
+@font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("{{FONT_LATO_700}}") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-weight: 300 700; font-style: normal; font-display: swap; src: url("{{FONT_MONTSERRAT}}") format("woff2-variations"); }
+{{BASE_CSS}}
+
+/* Entrada: azul-petróleo escuro da identidade HC (#0e5b6b, Pantone 322C) em todo o ecrã.
+   A caixa fica sempre clara (com o tema escuro do sistema também), para os logótipos manterem as cores. */
+html, body { height: 100%; }
+body.entrada {
+  margin: 0; min-height: 100vh; background: #0e5b6b; color: #1a1a1a;
+  display: flex; align-items: center; justify-content: center; padding: 32px 16px 120px;
+  color-scheme: light;
+  --sup: #ffffff; --hc-texto: #1a1a1a; --hc-texto-sec: #5a6a6e; --hc-linha: #e4eaeb; --campo-borda: #c9d4d6;
+  --hc-petroleo: #0e5b6b; --hc-petroleo-fundo: #0e5b6b; --hc-laranja-forte: #E86031; --turq-suave: #e3f7f5;
+}
+.cartao-entrada {
+  position: relative; z-index: 1; width: min(440px, 100%); background: #fff; border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .28); padding: 28px 28px 22px;
+}
+.logos { display: flex; align-items: center; justify-content: center; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid #e4eaeb; }
+.logos .hc { height: 68px; width: auto; }
+.logos .separador { width: 1px; align-self: stretch; background: #e4eaeb; }
+.logos .uflom { height: 86px; width: auto; }
+.logos .uflom svg { height: 100%; width: auto; display: block; }
+.cartao-entrada h1 { font: 400 22px/1.25 var(--font-titulo); color: #0e5b6b; text-align: center; margin: 18px 0 2px; }
+.cartao-entrada .sub { font-size: 14px; color: #5a6a6e; text-align: center; margin: 0 0 16px; }
+.sessao-passos h2 { display: none; }                       /* o título já está na caixa */
+.sessao-passos [data-fechar] { display: none !important; } /* nesta página não há nada para onde "cancelar" */
+.sessao-passos [hidden] { display: none !important; }
+.sessao-passos form, .sessao-passos [data-passo] { display: flex; flex-direction: column; gap: 12px; }
+.sessao-passos button.prim { width: 100%; justify-content: center; min-height: 44px; }
+.sessao-passos .dlg-acoes { flex-direction: column-reverse; align-items: stretch; }
+.sessao-passos button.ligacao { margin: 0 auto; }
+.sessao-passos img { align-self: center; background: #fff; padding: 8px; border-radius: 6px; }
+.estado-entrar { min-height: 0; margin: 8px 0 0; text-align: center; }
+.nota-entrada { font-size: 12.5px; color: #5a6a6e; text-align: center; margin: 16px 0 0; line-height: 1.45; }
+.testes-pilula { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; background: #E86031; color: #fff;
+  font-size: 13px; padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); white-space: nowrap; }
+.marca-canto { position: fixed; right: 28px; bottom: 22px; width: clamp(150px, 22vw, 300px); height: auto; pointer-events: none; opacity: .95; }
+@media (max-width: 560px) {
+  .cartao-entrada { padding: 22px 18px 18px; }
+  .logos .hc { height: 54px; }
+  .logos .uflom { height: 70px; }
+  .marca-canto { right: 16px; bottom: 14px; width: 140px; }
+}
+</style>
+</head>
+<body class="entrada">
+  <div class="testes-pilula" id="faixa-testes" hidden role="alert">Ambiente de testes · só dados fictícios</div>
+
+  <main class="cartao-entrada" aria-labelledby="titulo-entrada">
+    <div class="logos">
+      <img class="hc" src="{{LOGO_PNG}}" alt="HC Healthcare &amp; Innovation">
+      <span class="separador" aria-hidden="true"></span>
+      <span class="uflom">{{UFLOM_SVG}}</span>
+    </div>
+    <h1 id="titulo-entrada">Profissional de Saúde da HC</h1>
+    <p class="sub">Centros de convívio · Lordelo do Ouro e Massarelos</p>
+    <div id="sessao-embutida"></div>
+    <p class="dlg-msg erro estado-entrar" id="estado-entrar" aria-live="polite"></p>
+    <p class="nota-entrada">Acesso reservado à equipa de enfermagem da HC, com password e o código da aplicação de
+      autenticação do telemóvel. Recebeu um convite? Abra o link do email neste dispositivo.</p>
+  </main>
+
+  <img class="marca-canto" src="{{LOGO_BRANCO_PNG}}" alt="" aria-hidden="true">
+
+<script>
+var REGISTO = { url: "{{REGISTO_URL}}", chave: "{{REGISTO_CHAVE}}", ambiente: "{{REGISTO_AMBIENTE}}",
+                entrar: "{{REGISTO_ENTRAR}}", painel: "{{REGISTO_PAINEL}}", utente: "{{REGISTO_UTENTE}}", avaliacao: "{{REGISTO_AVALIACAO}}" };
+</script>
+<script>
+{{SESSAO_JS}}
+</script>
+<script>
+{{PAGINA_JS}}
+</script>
+</body>
+</html>

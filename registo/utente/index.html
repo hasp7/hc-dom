@@ -555,7 +555,7 @@ var BRADEN_INFO = {
 
   /* ---------- diálogo ---------- */
   var HTML_DLG =
-    '<h2 id="dlg-titulo">Registo da HC</h2>' +
+    '<h2 id="dlg-titulo">Profissional de Saúde da HC</h2>' +
     '<p class="dlg-msg" id="dlg-msg" aria-live="assertive"></p>' +
     '<form id="frm-login" data-passo="login" hidden>' +
       '<label class="campo">Email <input type="email" id="reg-email" autocomplete="username" required></label>' +
@@ -588,17 +588,21 @@ var BRADEN_INFO = {
       '<div class="dlg-acoes"><button type="button" class="sec" data-fechar>Cancelar</button><button class="prim">Confirmar</button></div>' +
     '</form>';
 
+  // Na página de entrada os passos ficam dentro da caixa da própria página (#sessao-embutida);
+  // nas outras páginas abrem numa janela por cima do conteúdo.
+  var embutida = null;
   function montar() {
     if (dlg) return;
-    dlg = document.createElement("dialog");
+    embutida = document.getElementById("sessao-embutida");
+    dlg = document.createElement(embutida ? "div" : "dialog");
     dlg.id = "dlg-registo";
-    dlg.className = "nao-imprimir";
+    dlg.className = embutida ? "sessao-passos" : "nao-imprimir";
     dlg.setAttribute("aria-labelledby", "dlg-titulo");
     dlg.innerHTML = HTML_DLG;
-    document.body.appendChild(dlg);
+    (embutida || document.body).appendChild(dlg);
     msg = dlg.querySelector("#dlg-msg");
     passos = dlg.querySelectorAll("[data-passo]");
-    dlg.addEventListener("cancel", function (e) { e.preventDefault(); cancelar(); });
+    if (!embutida) dlg.addEventListener("cancel", function (e) { e.preventDefault(); cancelar(); });
     Array.prototype.forEach.call(dlg.querySelectorAll("[data-fechar]"), function (b) { b.addEventListener("click", cancelar); });
 
     dlg.querySelector("#frm-login").addEventListener("submit", function (e) {
@@ -633,7 +637,7 @@ var BRADEN_INFO = {
     msg.textContent = texto || proximaMsg;
     msg.className = "dlg-msg";
     proximaMsg = "";
-    if (!dlg.open) dlg.showModal();
+    if (!embutida && !dlg.open) dlg.showModal();
     var sel = '[data-passo="' + nome + '"] ';
     Array.prototype.forEach.call(dlg.querySelectorAll(sel + "input:not([type=email])"), function (c) { c.value = ""; });
     var foco = dlg.querySelector(sel + "input:not([hidden])");
@@ -644,7 +648,7 @@ var BRADEN_INFO = {
     msg.textContent = e && e.message ? e.message : String(e);
     msg.className = "dlg-msg erro";
   }
-  function fechar() { if (dlg && dlg.open) dlg.close(); }
+  function fechar() { if (dlg && !embutida && dlg.open) dlg.close(); }
 
   function concluir() {
     fechar();
