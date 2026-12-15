@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Constrói o site hc-dom: cada página sai como ficheiro HTML único e autossuficiente.
 
-Páginas: índice, eval-hc-patient/, barthel/, morse/, braden/, esc-zarit/. As escalas vêm de src/shared/escalas.js.
+Páginas: índice, eval-hc-patient/, barthel/, morse/, braden/, esc-zarit/, sinais-vitais/. As escalas vêm de src/shared/escalas.js.
 
 Embebe scripts, logótipo e fontes (assets/) para que o site funcione igual no GitHub Pages,
 offline ou enviado por email — sem nenhum pedido de rede. Sem dependências: só biblioteca padrão.
+
+Exceção: sinais-vitais/ envia registos para um Google Apps Script (só depois de configurado com o
+código de acesso) e leva service worker, manifest e ícones para abrir sem rede no telemóvel.
 
 Uso:  python3 build.py
 """
@@ -22,7 +25,31 @@ EMBEBER = {
     "{{FONT_LATO_400}}": (ASSETS / "fonts" / "lato-400.woff2", "font/woff2"),
     "{{FONT_LATO_700}}": (ASSETS / "fonts" / "lato-700.woff2", "font/woff2"),
     "{{FONT_MONTSERRAT}}": (ASSETS / "fonts" / "montserrat-var.woff2", "font/woff2"),
+    # Recortados (sem margem transparente) para a barra de topo do registo de sinais vitais
+    "{{LOGO_RECORTADO}}": (ASSETS / "hc-logo-recortado.png", "image/png"),
+    "{{LOGO_NEGATIVO_RECORTADO}}": (ASSETS / "hc-logo-negativo-recortado.png", "image/png"),
 }
+
+SV = SRC / "sinais-vitais"
+VERSAO_SV = "1.1.0"  # subir a cada alteração: muda o nome da cache do service worker
+
+
+def ligacao_sv() -> str:
+    """Ligação de fábrica do registo de sinais vitais (URL /exec do Apps Script + código de acesso).
+
+    Fica embebida no HTML público: o recetor não devolve dados e limita os envios. Vazia = cada
+    dispositivo configura nas Definições."""
+    import json
+    import re
+    dados = json.loads((SV / "ligacao.json").read_text(encoding="utf-8"))
+    url, token = dados.get("url", "").strip(), dados.get("token", "").strip()
+    if url and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", url):
+        raise SystemExit("erro: ligacao.json — o url tem de ser o /exec da app da Web do Apps Script")
+    if bool(url) != bool(token):
+        raise SystemExit("erro: ligacao.json — preencher url e token, ou nenhum")
+    if token and not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+        raise SystemExit("erro: ligacao.json — token com formato inesperado")
+    return json.dumps({"url": url, "token": token})
 
 ESCALAS_JS = SRC / "shared" / "escalas.js"
 
@@ -98,6 +125,12 @@ PAGINAS = [
         textos={},
         saida=RAIZ / "esc-zarit" / "index.html",
     ),
+    dict(
+        template=SV / "sv.src.html",
+        scripts={"{{ESCALAS_JS}}": ESCALAS_JS},
+        textos={"{{VERSAO}}": VERSAO_SV, "{{LIGACAO_JSON}}": ligacao_sv()},
+        saida=RAIZ / "sinais-vitais" / "index.html",
+    ),
 ]
 
 
@@ -127,8 +160,21 @@ def construir(template: pathlib.Path, scripts: dict, textos: dict, saida: pathli
     return True
 
 
+def extras_sinais_vitais() -> bool:
+    """Service worker (com a versão no nome da cache), manifest e ícones da app instalável."""
+    destino = RAIZ / "sinais-vitais"
+    (destino / "icons").mkdir(parents=True, exist_ok=True)
+    sw = (SV / "sw.src.js").read_text(encoding="utf-8").replace("{{VERSAO}}", VERSAO_SV)
+    (destino / "sw.js").write_text(sw, encoding="utf-8")
+    (destino / "manifest.webmanifest").write_bytes((SV / "manifest.webmanifest").read_bytes())
+    for icone in (SV / "icons").glob("*.png"):
+        (destino / "icons" / icone.name).write_bytes(icone.read_bytes())
+    print(f"sinais-vitais/ · sw.js, manifest e ícones (v{VERSAO_SV})")
+    return True
+
+
 def main() -> int:
-    ok = all([construir(**p) for p in PAGINAS])
+    ok = all([construir(**p) for p in PAGINAS]) and extras_sinais_vitais()
     return 0 if ok else 1
 
 
