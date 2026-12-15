@@ -17,7 +17,10 @@ const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
   const f = path.join(RAIZ, p);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "Content-Type": tipos[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+  r.writeHead(200, { "Content-Type": tipos[path.extname(f)] || "application/octet-stream" });
+  // ?fabrica=1 simula uma página gerada com ligacao.json preenchido
+  if (/[?&]fabrica=1/.test(q.url) && f.endsWith(".html")) return r.end(fs.readFileSync(f, "utf-8").replace(/var LIGACAO = \{[^;]*\};/, 'var LIGACAO = {"url": "https://script.google.com/macros/s/AKfycbFABRICA/exec", "token": "tokenDeFabrica1234567890"};'));
+  fs.createReadStream(f).pipe(r);
 }).listen(0);
 const PORTA = srv.address().port;
 
@@ -53,7 +56,7 @@ await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `
   window.fetch = function (url, o) {
     var modo = localStorage.getItem("qaModo") || "ok";
     if (modo === "rede") return Promise.reject(new TypeError("Failed to fetch"));
-    var c = JSON.parse(o.body);
+    var c = JSON.parse(o.body); (window.__tokens = window.__tokens || []).push(c.token);
     var j = modo === "token" ? {ok:false, erro:"nao_autorizado"} : c.acao === "ping" ? {ok:true, folha:"Registos", registos: window.__enviados.length} : (window.__enviados.push(c.registo), {ok:true, id:c.registo.id});
     return new Promise(function (r) { setTimeout(function () { r(new Response(JSON.stringify(j), {headers: {"Content-Type": "application/json"}})); }, 250); });
   };` });
@@ -178,6 +181,24 @@ await ev(`localStorage.setItem("qaModo","rede"); 1`);
 await escreve("utente_nome", "Rascunho Teste"); await escreve("fc", "61"); await pausa(500);
 await ir();
 verif("Rascunho recuperado após recarregar", await ev(`document.getElementById("utente_nome").value`) === "Rascunho Teste");
+
+// ---------- 8b. Ligado de fábrica: zero configuração ----------
+await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("qaModo","ok"); 1`);
+await cdp("Page.navigate", { url: URLF + "?fabrica=1" }); await pausa(900);
+verif("Fábrica: sem banner de ligação", await ev(`document.getElementById("banner").hidden`));
+await escreve("utente_nome", "Rui Teste Fábrica"); await escreve("utente_data_nasc", "1944-05-20"); await escreve("profissional", "Enf. Turno"); await escreve("fc", "70");
+await clica("#btnRever"); await pausa(500);
+verif("Fábrica: botão diz «Enviar registo»", (await ev(`document.getElementById("rvEnviar").textContent`)) === "Enviar registo");
+await clica("#rvEnviar"); await pausa(900);
+verif("Fábrica: envia sem configurar nada, com o código de fábrica", (await ev(`document.getElementById("rvCorpo").textContent`)).includes("Registo enviado") && (await ev(`window.__tokens.slice(-1)[0]`)) === "tokenDeFabrica1234567890");
+await clica("#rvNovo"); await pausa(300);
+await clica("#btnCfg"); await pausa(500);
+verif("Fábrica: definições mostram «Ligada pela HC» e escondem o código", await ev(`!document.getElementById("cfgFabrica").hidden && document.getElementById("cfgTokRow").hidden`));
+await foto("08b-fabrica-definicoes");
+await clica("#cfgTestar"); await pausa(700);
+verif("Fábrica: «Testar» usa a ligação de fábrica", (await ev(`document.getElementById("cfgMsg").textContent`)).includes("Ligação confirmada"));
+await ev(`document.getElementById("dlgCfg").close(); 1`);
+await ev(`localStorage.setItem("qaModo","rede"); 1`); await escreve("utente_nome", "Rascunho Teste"); await pausa(400);
 
 // ---------- 9. Modo escuro e ecrã largo ----------
 await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });

@@ -31,7 +31,25 @@ EMBEBER = {
 }
 
 SV = SRC / "sinais-vitais"
-VERSAO_SV = "1.0.0"  # subir a cada alteração: muda o nome da cache do service worker
+VERSAO_SV = "1.1.0"  # subir a cada alteração: muda o nome da cache do service worker
+
+
+def ligacao_sv() -> str:
+    """Ligação de fábrica do registo de sinais vitais (URL /exec do Apps Script + código de acesso).
+
+    Fica embebida no HTML público: o recetor não devolve dados e limita os envios. Vazia = cada
+    dispositivo configura nas Definições."""
+    import json
+    import re
+    dados = json.loads((SV / "ligacao.json").read_text(encoding="utf-8"))
+    url, token = dados.get("url", "").strip(), dados.get("token", "").strip()
+    if url and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", url):
+        raise SystemExit("erro: ligacao.json — o url tem de ser o /exec da app da Web do Apps Script")
+    if bool(url) != bool(token):
+        raise SystemExit("erro: ligacao.json — preencher url e token, ou nenhum")
+    if token and not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+        raise SystemExit("erro: ligacao.json — token com formato inesperado")
+    return json.dumps({"url": url, "token": token})
 
 ESCALAS_JS = SRC / "shared" / "escalas.js"
 
@@ -110,7 +128,7 @@ PAGINAS = [
     dict(
         template=SV / "sv.src.html",
         scripts={"{{ESCALAS_JS}}": ESCALAS_JS},
-        textos={"{{VERSAO}}": VERSAO_SV},
+        textos={"{{VERSAO}}": VERSAO_SV, "{{LIGACAO_JSON}}": ligacao_sv()},
         saida=RAIZ / "sinais-vitais" / "index.html",
     ),
 ]

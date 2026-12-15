@@ -135,6 +135,7 @@ As fontes estão na própria página. A leitura apoia o juízo clínico, não o 
 | Ficheiro | O que é |
 |---|---|
 | `src/sinais-vitais/sv.src.html` | Página (estrutura, estilo e lógica) |
+| `src/sinais-vitais/ligacao.json` | **Ligação de fábrica**: URL `/exec` do Apps Script e código de acesso, embebidos no build |
 | `src/sinais-vitais/sw.src.js`, `manifest.webmanifest`, `icons/` | App instalável que abre sem rede |
 | `src/sinais-vitais/apps-script/Code.gs` | Recetor em Google Apps Script |
 | `testes/sinais-vitais-qa.mjs` | QA em Chromium headless (fluxo completo, fila sem rede, token errado, modo escuro) |
@@ -156,12 +157,17 @@ python3 build.py && node testes/sinais-vitais-qa.mjs
    registo de execução) e é criada a folha `Registos`, com cabeçalho.
 4. **Implementar → Nova implementação → App da Web.** Executar como **Eu**; quem tem acesso
    **Qualquer pessoa**. Copiar o URL terminado em `/exec`.
-5. No telemóvel: abrir `/sinais-vitais/`, **Definições** (canto superior direito), colar o URL e o
-   código, escrever o nome do profissional, **Testar** e **Guardar**. Para instalar: Safari →
-   Partilhar → Adicionar ao ecrã principal.
+5. Pôr o URL e o código em `src/sinais-vitais/ligacao.json`, correr `python3 build.py`, fazer commit
+   e publicar. A partir daí o formulário vem **ligado de fábrica**: o enfermeiro abre e regista,
+   sem configurar nada. O nome do profissional fica memorizado no telemóvel ao primeiro envio.
+   Para instalar: Safari → Partilhar → Adicionar ao ecrã principal.
 
-Trocar o código de acesso: executar `novoCodigoDeAcesso` e atualizar os telemóveis autorizados.
-Depois de mudar o `Code.gs`: **Gerir implementações → Editar → Nova versão** (mantém o URL).
+Com o `ligacao.json` vazio, cada dispositivo configura a ligação nas Definições. Mesmo ligado de
+fábrica, as Definições deixam alterar a ligação num dispositivo (botão «Alterar»).
+
+Trocar o código de acesso: executar `novoCodigoDeAcesso`, atualizar o `ligacao.json`, voltar a
+gerar e publicar. Depois de mudar o `Code.gs`: **Gerir implementações → Editar → Nova versão**
+(mantém o URL).
 
 ## Como se comporta sem rede
 
@@ -174,9 +180,10 @@ CSV** exporta os pendentes (separador `;`).
 
 - Nome e data de nascimento tornam os registos **dados de saúde identificáveis**. A Sheet deve
   ficar numa conta da organização, com acesso nominal e mínimo, e com prazo de conservação definido.
-- O endpoint do Apps Script é público por necessidade, mas nada entra sem o código de acesso, e não
-  devolve dados (só confirma a receção). O servidor valida os limites dos valores e neutraliza
-  fórmulas (`=`, `+`, `-`, `@`).
+- O endpoint do Apps Script é público por necessidade e **não devolve dados** (só confirma a
+  receção). Com a ligação de fábrica, o código de acesso está visível no HTML publicado: trava
+  escrita casual, não quem o procure. Por isso o servidor valida os limites dos valores, neutraliza
+  fórmulas (`=`, `+`, `-`, `@`) e limita os envios (20 por minuto, 400 por 6 h, ajustáveis no
+  `Code.gs`). Se aparecerem linhas estranhas na folha, trocar o código.
 - No telemóvel, os registos ficam guardados só enquanto não são enviados. O rascunho vive só na
   aba aberta (`sessionStorage`). A CSP da página só permite ligações a `script.google.com`.
-- O código de acesso nunca está no HTML publicado: cada dispositivo guarda o seu.

@@ -572,11 +572,15 @@ dl{margin:0}
   <div class="sheet-b">
     <div class="sub-h" style="padding-top:8px"><h3>Ligação à folha de registos</h3></div>
     <div class="card">
-      <div class="row" data-f="cfg_url">
+      <div class="row split" id="cfgFabrica" hidden>
+        <span style="font-size:16px">Ligada pela HC<small style="display:block;font-size:13px;color:var(--text-2);margin-top:2px">Não é preciso configurar nada neste dispositivo.</small></span>
+        <button class="link" type="button" id="cfgAlterar">Alterar</button>
+      </div>
+      <div class="row" data-f="cfg_url" id="cfgUrlRow">
         <label for="cfg_url">Endereço da app da Web (Apps Script)</label>
         <input type="url" id="cfg_url" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec">
       </div>
-      <div class="row" data-f="cfg_token">
+      <div class="row" data-f="cfg_token" id="cfgTokRow">
         <label for="cfg_token">Código de acesso <button class="link" type="button" id="verToken" style="min-height:0;padding:0;font-size:13px">Mostrar</button></label>
         <input type="password" id="cfg_token" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Fornecido pela coordenação">
       </div>
@@ -601,7 +605,7 @@ dl{margin:0}
 
     <div class="sub-h"><h3>Este dispositivo</h3></div>
     <div class="card">
-      <div class="row split"><span style="font-size:16px">Esquecer ligação e nome</span><button class="btn danger small" type="button" id="cfgEsquecer">Esquecer</button></div>
+      <div class="row split"><span style="font-size:16px">Repor este dispositivo</span><button class="btn danger small" type="button" id="cfgEsquecer">Repor</button></div>
     </div>
     <p class="foot">Versão <span id="versao"></span> · HC Healthcare &amp; Innovation</p>
   </div>
@@ -617,7 +621,11 @@ dl{margin:0}
 
 <script>
 "use strict";
-var VERSAO = "1.0.0";
+var VERSAO = "1.1.0";
+/* Ligação de fábrica (src/sinais-vitais/ligacao.json, embebida no build): o enfermeiro não configura nada.
+   O código fica visível no HTML público; o recetor não devolve dados e limita o número de envios. */
+var LIGACAO = {"url": "", "token": ""};
+var FABRICA = !!(LIGACAO.url && LIGACAO.token);
 
 /* ---------- Escalas: fonte única em src/shared/escalas.js (Morse, com fontes verificadas) ---------- */
 /* Definições das escalas — fonte única, partilhada pelo formulário de avaliação
@@ -816,6 +824,8 @@ function store(kind) { try { return kind === "s" ? window.sessionStorage : windo
 function sGet(kind, k, d) { try { var st = store(kind); var v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function sSet(kind, k, v) { try { var st = store(kind); if (!st) return false; if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 var K = { cfg: "hcsv.cfg", fila: "hcsv.fila", rasc: "hcsv.rascunho" };
+/* ligação efetiva: a que o dispositivo tiver alterado, senão a de fábrica */
+function ligacao() { var c = sGet("l", K.cfg, {}); return {url: c.url || LIGACAO.url || "", token: c.token || LIGACAO.token || "", prof: c.prof || ""}; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function agoraLocal() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
@@ -1283,7 +1293,7 @@ function rever() {
   else if (reg.tug_segundos !== null) q += linha("TUG", "<b>" + fmt(reg.tug_segundos, 1) + "</b> s" + (reg.tug_auxiliar && reg.tug_auxiliar !== "Nenhum" ? " · " + esc(reg.tug_auxiliar.toLowerCase()) : ""), CL.tug(reg.tug_segundos));
   if (q) h += '<div class="sub-h"><h3>Risco de queda</h3></div><div class="card"><dl>' + q + "</dl></div>";
   if (reg.observacoes) h += '<div class="sub-h"><h3>Notas</h3></div><div class="card"><p style="margin:0;padding:12px 16px;font-size:16px;white-space:pre-wrap">' + esc(reg.observacoes) + "</p></div>";
-  var cfg = sGet("l", K.cfg, {});
+  var cfg = ligacao();
   h += '<div class="sheet-actions"><button class="btn primary block" type="button" id="rvEnviar">' + (cfg.url && cfg.token ? "Enviar registo" : "Guardar e ligar à folha") + '</button><button class="btn secondary block" type="button" data-close>Continuar a editar</button></div>';
   $("#rvCorpo").innerHTML = h;
   $("#rvEnviar").addEventListener("click", function () { submeter(reg, this); });
@@ -1299,7 +1309,7 @@ function mostrarFila() {
   $("#btnFila").hidden = n === 0; $("#filaN").textContent = n;
   $("#btnFila").setAttribute("aria-label", n + (n === 1 ? " registo por enviar" : " registos por enviar"));
   $("#cfgFilaN").textContent = n;
-  var cfg = sGet("l", K.cfg, {}); $("#banner").hidden = !!(cfg.url && cfg.token);
+  var cfg = ligacao(); $("#banner").hidden = !!(cfg.url && cfg.token);
 }
 function postar(corpo, cfg) {
   var ctl = "AbortController" in window ? new AbortController() : null;
@@ -1311,7 +1321,7 @@ function postar(corpo, cfg) {
 }
 var aEnviar = false;
 function enviarFila() {
-  var cfg = sGet("l", K.cfg, {});
+  var cfg = ligacao();
   if (aEnviar || !cfg.url || !cfg.token || !fila().length) return Promise.resolve({enviados: 0, falha: null});
   aEnviar = true; var enviados = 0;
   function proximo() {
@@ -1327,13 +1337,15 @@ function enviarFila() {
 var MSG_ERRO = {
   nao_autorizado: "O código de acesso não foi aceite. Confirma-o nas definições.",
   dados_invalidos: "A folha recusou o registo por ter dados inválidos.",
-  resposta_invalida: "A folha respondeu de forma inesperada. Confirma o endereço."
+  resposta_invalida: "A folha respondeu de forma inesperada. Confirma o endereço.",
+  limite: "A folha recebeu demasiados registos seguidos. O registo segue sozinho daqui a pouco."
 };
 function submeter(reg, btn) {
   /* o registo entra primeiro na fila: nunca se perde, mesmo que a página feche a meio */
   var f = fila(); f.push(reg); setFila(f);
-  var cfg = sGet("l", K.cfg, {});
-  if (!cfg.prof && reg.profissional) { cfg.prof = reg.profissional; sSet("l", K.cfg, cfg); }
+  var loc = sGet("l", K.cfg, {});
+  if (!loc.prof && reg.profissional) { loc.prof = reg.profissional; sSet("l", K.cfg, loc); }
+  var cfg = ligacao();
   if (!cfg.url || !cfg.token) { mostrarResultado("semcfg"); return; }
   btn.setAttribute("aria-busy", "true"); btn.innerHTML = '<span class="spin" aria-hidden="true"></span>A enviar…';
   enviarFila().then(function (res) {
@@ -1366,12 +1378,15 @@ $("#dlgRever").addEventListener("close", function () { $("#rvTitulo").textConten
 function abrirCfg() {
   var c = sGet("l", K.cfg, {});
   $("#cfg_url").value = c.url || ""; $("#cfg_token").value = c.token || ""; $("#cfg_prof").value = c.prof || "";
+  var esconder = FABRICA && !c.url && !c.token;
+  $("#cfgFabrica").hidden = !esconder; $("#cfgUrlRow").hidden = esconder; $("#cfgTokRow").hidden = esconder;
   $("#cfgMsg").textContent = "Ficam guardados só neste dispositivo."; $("#cfgMsg").style.color = "";
   mostrarFila(); abrir($("#dlgCfg"));
 }
 $("#btnCfg").addEventListener("click", abrirCfg);
 $("#btnFila").addEventListener("click", abrirCfg);
 $$('[data-open="cfg"]').forEach(function (b) { b.addEventListener("click", abrirCfg); });
+$("#cfgAlterar").addEventListener("click", function () { $("#cfgFabrica").hidden = true; $("#cfgUrlRow").hidden = false; $("#cfgTokRow").hidden = false; $("#cfg_url").focus(); });
 $("#verToken").addEventListener("click", function () { var i = $("#cfg_token"); var v = i.type === "password"; i.type = v ? "text" : "password"; this.textContent = v ? "Ocultar" : "Mostrar"; });
 function lerCfg() {
   var url = $("#cfg_url").value.trim(), token = $("#cfg_token").value.trim(), prof = $("#cfg_prof").value.trim();
@@ -1389,6 +1404,7 @@ $("#cfgGuardar").addEventListener("click", function () {
 });
 $("#cfgTestar").addEventListener("click", function () {
   var c = lerCfg(), b = this; if (c.erro) { cfgMsg(c.erro, true); return; }
+  c = {url: c.url || LIGACAO.url || "", token: c.token || LIGACAO.token || ""};
   if (!c.url || !c.token) { cfgMsg("Preenche o endereço e o código de acesso.", true); return; }
   b.setAttribute("aria-busy", "true"); b.innerHTML = '<span class="spin" aria-hidden="true"></span>A testar';
   postar({token: c.token, acao: "ping"}, c).then(function (j) { cfgMsg("Ligação confirmada · folha «" + (j.folha || "Registos") + "» com " + (j.registos || 0) + " registos."); },
@@ -1414,8 +1430,8 @@ $("#filaApagar").addEventListener("click", function () {
 });
 $("#cfgEsquecer").addEventListener("click", function () {
   var n = fila().length;
-  if (!confirm("Esquecer o endereço, o código de acesso e o teu nome neste dispositivo?" + (n ? " Os " + n + " registos por enviar ficam guardados." : ""))) return;
-  sSet("l", K.cfg, null); abrirCfg(); toast("Dispositivo esquecido");
+  if (!confirm("Esquecer o teu nome e qualquer alteração à ligação neste dispositivo?" + (n ? " Os " + n + " registos por enviar ficam guardados." : ""))) return;
+  sSet("l", K.cfg, null); abrirCfg(); campo("profissional").value = ""; atualizar(); toast("Dispositivo reposto");
 });
 
 /* ---------- Arranque ---------- */

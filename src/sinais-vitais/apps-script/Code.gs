@@ -10,13 +10,20 @@
  *   4. Implementar > Nova implementação > App da Web. Executar como: Eu. Quem tem acesso: Qualquer pessoa.
  *   5. No formulário (Definições): colar o URL /exec e o código de acesso.
  *
- * Segurança: o endpoint é público por necessidade (o formulário não faz login Google), por isso
- * nada entra sem o código de acesso. O doGet não devolve dados. A folha não deve ser partilhada
- * para além de quem precisa de ver os registos.
+ * Segurança: o endpoint é público por necessidade (o formulário não faz login Google). O código de
+ * acesso vai embebido no formulário (ligado de fábrica), por isso trava escrita casual, não um
+ * atacante: por isso há validação de valores, limite de envios e nenhum dado devolvido. Se aparecerem
+ * linhas estranhas: novoCodigoDeAcesso(), atualizar ligacao.json no hc-dom e voltar a gerar a página.
+ * A folha não deve ser partilhada para além de quem precisa de ver os registos.
  */
 
-var VERSAO = '1.0.0';
+var VERSAO = '1.1.0';
 var NOME_FOLHA = 'Registos';
+
+/* O formulário vem ligado de fábrica, por isso o código de acesso está no HTML público. Estes
+   limites travam quem o use para encher a folha; ajustar se a equipa crescer. */
+var LIMITE_POR_MINUTO = 20;
+var LIMITE_POR_6_HORAS = 400;
 
 /* [chave no registo, cabeçalho na folha, tipo] — tipo: t texto, n número, d data, dh data e hora, s carimbo do servidor */
 var COLUNAS = [
@@ -135,6 +142,7 @@ function doPost(e) {
     lock.waitLock(15000);
     try {
       if (existe_(sh, r.id)) return json_({ ok: true, id: r.id, duplicado: true });
+      if (excedeLimite_()) return json_({ ok: false, erro: 'limite' });
       sh.appendRow(COLUNAS.map(function (c) { return celula_(c, r[c[0]]); }));
     } finally {
       lock.releaseLock();
@@ -154,6 +162,21 @@ function folha_() {
   var sh = ss.getSheetByName(NOME_FOLHA);
   if (!sh) throw new Error('Folha em falta: corre configurar()');
   return sh;
+}
+
+/** Conta envios por minuto e por janela de 6 h (máximo do CacheService). */
+function excedeLimite_() {
+  var c = CacheService.getScriptCache(), agora = new Date();
+  var km = 'lim_m_' + Utilities.formatDate(agora, 'Europe/Lisbon', 'yyyyMMddHHmm');
+  var kj = 'lim_6h_' + Utilities.formatDate(agora, 'Europe/Lisbon', 'yyyyMMdd') + '_' + Math.floor(agora.getHours() / 6);
+  var m = Number(c.get(km) || 0) + 1, j = Number(c.get(kj) || 0) + 1;
+  if (m > LIMITE_POR_MINUTO || j > LIMITE_POR_6_HORAS) {
+    console.warn('Limite de envios atingido: %s/min, %s/6h', m, j);
+    return true;
+  }
+  c.put(km, String(m), 120);
+  c.put(kj, String(j), 21600);
+  return false;
 }
 
 function validar_(r) {
