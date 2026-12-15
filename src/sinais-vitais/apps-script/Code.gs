@@ -1,0 +1,203 @@
+/**
+ * HC Healthcare & Innovation — recetor do formulário de sinais vitais, glicemia e risco de queda.
+ * Formulário: https://hasp7.github.io/hc-dom/sinais-vitais/
+ *
+ * Instalação (resumo; passo a passo no README do hc-dom, secção «Registo de sinais vitais»):
+ *   1. Criar uma Google Sheet nova, numa conta com acesso restrito. Extensões > Apps Script.
+ *   2. Colar este ficheiro em Code.gs (e o appsscript.json, se mostrares o manifesto).
+ *   3. Executar a função configurar() uma vez e autorizar. O código de acesso aparece no registo
+ *      de execução e numa caixa na folha.
+ *   4. Implementar > Nova implementação > App da Web. Executar como: Eu. Quem tem acesso: Qualquer pessoa.
+ *   5. No formulário (Definições): colar o URL /exec e o código de acesso.
+ *
+ * Segurança: o endpoint é público por necessidade (o formulário não faz login Google), por isso
+ * nada entra sem o código de acesso. O doGet não devolve dados. A folha não deve ser partilhada
+ * para além de quem precisa de ver os registos.
+ */
+
+var VERSAO = '1.0.0';
+var NOME_FOLHA = 'Registos';
+
+/* [chave no registo, cabeçalho na folha, tipo] — tipo: t texto, n número, d data, dh data e hora, s carimbo do servidor */
+var COLUNAS = [
+  ['registado_em', 'Registado em', 's'],
+  ['avaliado_em', 'Avaliado em', 'dh'],
+  ['profissional', 'Profissional', 't'],
+  ['utente_nome', 'Utente', 't'],
+  ['utente_data_nasc', 'Data de nascimento', 'd'],
+  ['idade', 'Idade', 'n'],
+  ['ta_sist', 'TA sistólica (mmHg)', 'n'],
+  ['ta_diast', 'TA diastólica (mmHg)', 'n'],
+  ['ta_classe', 'TA · leitura', 't'],
+  ['fc', 'FC (bpm)', 'n'],
+  ['fc_classe', 'FC · leitura', 't'],
+  ['fr', 'FR (cpm)', 'n'],
+  ['fr_classe', 'FR · leitura', 't'],
+  ['spo2', 'SpO2 (%)', 'n'],
+  ['spo2_classe', 'SpO2 · leitura', 't'],
+  ['o2_suplementar', 'O2 suplementar', 't'],
+  ['o2_lmin', 'O2 (L/min)', 'n'],
+  ['temperatura', 'Temperatura (°C)', 'n'],
+  ['temperatura_classe', 'Temperatura · leitura', 't'],
+  ['dor', 'Dor (0–10)', 'n'],
+  ['dor_classe', 'Dor · leitura', 't'],
+  ['glicemia', 'Glicemia (mg/dL)', 'n'],
+  ['glicemia_momento', 'Glicemia · momento', 't'],
+  ['glicemia_perfil', 'Glicemia · perfil', 't'],
+  ['glicemia_classe', 'Glicemia · leitura', 't'],
+  ['mo_hist', 'Morse · historial de quedas', 'n'],
+  ['mo_diag', 'Morse · diagnóstico secundário', 'n'],
+  ['mo_apoio', 'Morse · ajuda para caminhar', 'n'],
+  ['mo_ev', 'Morse · terapia IV', 'n'],
+  ['mo_marcha', 'Morse · postura/marcha', 'n'],
+  ['mo_mental', 'Morse · estado mental', 'n'],
+  ['morse_total', 'Morse · total', 'n'],
+  ['morse_classe', 'Morse · leitura', 't'],
+  ['tug_segundos', 'TUG (s)', 'n'],
+  ['tug_auxiliar', 'TUG · auxiliar de marcha', 't'],
+  ['tug_nao_realizado', 'TUG não realizado', 't'],
+  ['tug_motivo', 'TUG · motivo', 't'],
+  ['tug_classe', 'TUG · leitura', 't'],
+  ['alertas', 'A sinalizar', 't'],
+  ['observacoes', 'Observações', 't'],
+  ['versao_form', 'Versão do formulário', 't'],
+  ['id', 'ID do registo', 't']
+];
+
+/* Limites de plausibilidade, iguais aos do formulário. */
+var LIMITES = {
+  idade: [0, 130], ta_sist: [40, 300], ta_diast: [20, 200], fc: [20, 250], fr: [4, 70], spo2: [50, 100],
+  o2_lmin: [0.5, 15], temperatura: [30, 44], dor: [0, 10], glicemia: [10, 700], tug_segundos: [1, 300],
+  mo_hist: [0, 25], mo_diag: [0, 15], mo_apoio: [0, 30], mo_ev: [0, 20], mo_marcha: [0, 20], mo_mental: [0, 15], morse_total: [0, 125]
+};
+
+/* ---------------------------------------------------------------- instalação */
+
+/** Executar uma vez, a partir do editor. Cria a folha, o cabeçalho e o código de acesso. */
+function configurar() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Abre o Apps Script a partir da folha (Extensões > Apps Script).');
+  ss.setSpreadsheetTimeZone('Europe/Lisbon');
+  var sh = ss.getSheetByName(NOME_FOLHA) || ss.insertSheet(NOME_FOLHA, 0);
+  var cab = COLUNAS.map(function (c) { return c[1]; });
+  sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold').setBackground('#e5f6f4').setFontColor('#0e5b6b').setWrap(true);
+  sh.setFrozenRows(1);
+  sh.setFrozenColumns(4);
+  COLUNAS.forEach(function (c, i) {
+    var col = sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1);
+    if (c[2] === 's' || c[2] === 'dh') col.setNumberFormat('dd/mm/yyyy hh:mm');
+    else if (c[2] === 'd') col.setNumberFormat('dd/mm/yyyy');
+    else if (c[2] === 't') col.setNumberFormat('@');
+  });
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('FOLHA_ID', ss.getId());
+  var token = props.getProperty('TOKEN');
+  if (!token) { token = novoToken_(); props.setProperty('TOKEN', token); }
+  Logger.log('Folha pronta: %s · código de acesso: %s', NOME_FOLHA, token);
+  try { SpreadsheetApp.getUi().alert('Folha pronta', 'Código de acesso para o formulário:\n\n' + token + '\n\nGuarda-o num sítio seguro e partilha-o só com quem regista.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* sem interface: fica no registo de execução */ }
+  return token;
+}
+
+/** Gera um código novo (os telemóveis com o código antigo deixam de conseguir enviar). */
+function novoCodigoDeAcesso() {
+  var token = novoToken_();
+  PropertiesService.getScriptProperties().setProperty('TOKEN', token);
+  Logger.log('Novo código de acesso: %s', token);
+  try { SpreadsheetApp.getUi().alert('Novo código de acesso', token, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
+  return token;
+}
+
+function novoToken_() {
+  return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 32);
+}
+
+/* ---------------------------------------------------------------- web app */
+
+function doGet() {
+  return json_({ ok: true, servico: 'hc-sinais-vitais', versao: VERSAO });
+}
+
+function doPost(e) {
+  try {
+    var corpo = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
+    if (!token || typeof corpo.token !== 'string' || !iguais_(corpo.token, token)) return json_({ ok: false, erro: 'nao_autorizado' });
+
+    var sh = folha_();
+    if (corpo.acao === 'ping') return json_({ ok: true, folha: NOME_FOLHA, registos: Math.max(0, sh.getLastRow() - 1), versao: VERSAO });
+    if (corpo.acao !== 'registar') return json_({ ok: false, erro: 'acao_desconhecida' });
+
+    var r = corpo.registo || {};
+    var falha = validar_(r);
+    if (falha) return json_({ ok: false, erro: 'dados_invalidos', detalhe: falha });
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      if (existe_(sh, r.id)) return json_({ ok: true, id: r.id, duplicado: true });
+      sh.appendRow(COLUNAS.map(function (c) { return celula_(c, r[c[0]]); }));
+    } finally {
+      lock.releaseLock();
+    }
+    return json_({ ok: true, id: r.id });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, erro: 'erro_servidor' });
+  }
+}
+
+/* ---------------------------------------------------------------- auxiliares */
+
+function folha_() {
+  var id = PropertiesService.getScriptProperties().getProperty('FOLHA_ID');
+  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(NOME_FOLHA);
+  if (!sh) throw new Error('Folha em falta: corre configurar()');
+  return sh;
+}
+
+function validar_(r) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.id || '')) return 'id';
+  if (typeof r.utente_nome !== 'string' || r.utente_nome.trim().length < 3 || r.utente_nome.length > 120) return 'utente_nome';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.utente_data_nasc || '')) return 'utente_data_nasc';
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r.avaliado_em || '')) return 'avaliado_em';
+  if (typeof r.profissional !== 'string' || !r.profissional.trim() || r.profissional.length > 80) return 'profissional';
+  for (var k in LIMITES) {
+    var v = r[k];
+    if (v === null || v === undefined || v === '') continue;
+    if (typeof v !== 'number' || !isFinite(v) || v < LIMITES[k][0] || v > LIMITES[k][1]) return k;
+  }
+  if (r.ta_sist != null && r.ta_diast != null && r.ta_diast >= r.ta_sist) return 'ta_diast';
+  return null;
+}
+
+function celula_(col, v) {
+  var tipo = col[2];
+  if (tipo === 's') return new Date();
+  if (v === null || v === undefined || v === '') return '';
+  if (tipo === 'n') return typeof v === 'number' ? v : '';
+  if (tipo === 'd' || tipo === 'dh') {
+    var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : '';
+  }
+  var s = String(v).slice(0, 2000);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; // impede injeção de fórmulas
+}
+
+function existe_(sh, id) {
+  var n = sh.getLastRow();
+  if (n < 2) return false;
+  var col = COLUNAS.length; // ID na última coluna
+  return !!sh.getRange(2, col, n - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
+}
+
+function iguais_(a, b) {
+  if (a.length !== b.length) return false;
+  var d = 0;
+  for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}

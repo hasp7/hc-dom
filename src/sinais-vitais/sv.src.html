@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Registo de sinais vitais, glicemia e risco de queda (Morse e Timed Up and Go) da HC Healthcare & Innovation.">
+<meta name="theme-color" content="#f2f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1517" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sinais vitais">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Sinais vitais · HC</title>
+<style>
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:300 700;font-display:swap;src:url("{{FONT_MONTSERRAT}}") format("woff2")}
+@font-face{font-family:"Lato";font-style:normal;font-weight:400;font-display:swap;src:url("{{FONT_LATO_400}}") format("woff2")}
+@font-face{font-family:"Lato";font-style:normal;font-weight:700;font-display:swap;src:url("{{FONT_LATO_700}}") format("woff2")}
+
+/* ---------- Tokens (identidade HC, regras de ecrã de 2026-11-15) ---------- */
+:root{
+  color-scheme:light;
+  --bg:#f2f5f5; --surface:#ffffff; --surface-2:#f6f8f8; --fill:#e9eeef; --fill-2:#dfe6e7;
+  --text:#1a1a1a; --text-2:#5a6a6e; --text-3:#8a989b; --line:#e4eaeb;
+  --brand:#00C0B5;            /* só traços, barras, gráficos: nunca texto */
+  --brand-text:#0E7A6F;       /* turquesa para texto, 5,21:1 */
+  --strong:#0e5b6b;           /* títulos, botão primário, 7,7:1 */
+  --orange:#E9994A;           /* acento, só gráfico */
+  --alert-text:#B8441A; --alert-bg:#fbeee8; --alert-line:#f1c9b6;
+  --ok-bg:#e5f6f4; --warn-bg:#fdf3e6;
+  --on-strong:#ffffff;
+  --focus:#0e5b6b;
+  --shadow:0 1px 2px rgba(14,91,107,.06),0 4px 16px rgba(14,91,107,.06);
+  --shadow-up:0 -1px 0 rgba(0,0,0,.04);
+  --glass:rgba(242,245,245,.78);
+  --r-lg:18px; --r-md:14px; --r-sm:10px;
+  --font-titulo:"Montserrat","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-corpo:"Lato","Segoe UI",system-ui,-apple-system,sans-serif;
+  --nav-h:56px; --steps-h:60px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0b1517; --surface:#132124; --surface-2:#182a2d; --fill:#1f3438; --fill-2:#284247;
+    --text:#e9efef; --text-2:#a3b4b7; --text-3:#6f8488; --line:#22373b;
+    --brand-text:#5fd9ce; --strong:#7fd6cf; --on-strong:#06262c;
+    --alert-text:#f08a5d; --alert-bg:#2b1a13; --alert-line:#5a3020;
+    --ok-bg:#10302d; --warn-bg:#2e2416;
+    --focus:#7fd6cf;
+    --shadow:0 1px 2px rgba(0,0,0,.3); --glass:rgba(11,21,23,.78);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b1517; --surface:#132124; --surface-2:#182a2d; --fill:#1f3438; --fill-2:#284247;
+  --text:#e9efef; --text-2:#a3b4b7; --text-3:#6f8488; --line:#22373b;
+  --brand-text:#5fd9ce; --strong:#7fd6cf; --on-strong:#06262c;
+  --alert-text:#f08a5d; --alert-bg:#2b1a13; --alert-line:#5a3020;
+  --ok-bg:#10302d; --warn-bg:#2e2416;
+  --focus:#7fd6cf;
+  --shadow:0 1px 2px rgba(0,0,0,.3); --glass:rgba(11,21,23,.78);
+}
+
+/* ---------- Base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.4 var(--font-corpo);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wrap{max-width:600px;margin:0 auto}
+[hidden]{display:none!important}
+.num-t{font-variant-numeric:tabular-nums}
+
+/* ---------- Barra de topo ---------- */
+.topbar{position:sticky;top:0;z-index:30;height:calc(var(--nav-h) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));
+  background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.topbar .wrap{height:var(--nav-h);display:flex;align-items:center;gap:4px}
+.logo{height:36px;width:auto;display:block}
+.logo-neg{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-pos{display:none}:root:not([data-theme="light"]) .logo-neg{display:block}}
+:root[data-theme="dark"] .logo-pos{display:none} :root[data-theme="dark"] .logo-neg{display:block}
+.spacer{flex:1}
+.icon-btn{min-width:44px;height:44px;border:0;background:none;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--strong);padding:0 10px}
+.icon-btn svg{width:24px;height:24px}
+.icon-btn:active{background:var(--fill)}
+.pend{font:700 13px/1 var(--font-corpo);color:var(--alert-text)}
+
+/* ---------- Cabeçalho ---------- */
+.hero{padding:6px 20px 2px}
+.hero h1{font:300 34px/1.12 var(--font-titulo);letter-spacing:-.01em;color:var(--strong);margin:0}
+.hero p{margin:4px 0 0;color:var(--text-2);font-size:15px}
+.banner{margin:16px 16px 0;padding:14px 16px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow);
+  display:flex;gap:12px;align-items:center;border-left:4px solid var(--orange)}
+.banner p{margin:0;font-size:15px;color:var(--text-2)} .banner strong{display:block;color:var(--text);font-size:16px}
+.banner .btn{flex:none}
+
+/* ---------- Navegação por secções ---------- */
+.steps{position:sticky;top:calc(var(--nav-h) + env(safe-area-inset-top));z-index:25;background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
+.steps .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+.steps .wrap::-webkit-scrollbar{display:none}
+.step{flex:none;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 15px 0 12px;border-radius:22px;border:0;
+  background:transparent;color:var(--text-2);font:500 15px/1 var(--font-corpo);white-space:nowrap}
+.step[aria-current="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.ring{width:16px;height:16px;border-radius:50%;border:2px solid var(--fill-2);display:inline-grid;place-items:center;flex:none;transition:background .2s,border-color .2s}
+.step[data-state="parcial"] .ring{border-color:var(--brand);background:conic-gradient(var(--brand) var(--p,50%),transparent 0);}
+.step[data-state="feito"] .ring{border-color:var(--brand-text);background:var(--brand-text)}
+.step[data-state="feito"] .ring::after{content:"";width:7px;height:4px;border:2px solid var(--surface);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.step[data-state="erro"] .ring{border-color:var(--alert-text);background:var(--alert-text)}
+
+/* ---------- Secções ---------- */
+.sec{scroll-margin-top:calc(var(--nav-h) + var(--steps-h) + env(safe-area-inset-top) + 4px)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:28px 20px 10px}
+.sec-h h2{margin:0;font:500 21px/1.2 var(--font-titulo);color:var(--strong);letter-spacing:-.005em}
+.sec-meta{font-size:14px;color:var(--text-2);white-space:nowrap}
+.sub-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 20px 8px}
+.sub-h h3{margin:0;font:600 13px/1.2 var(--font-corpo);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.foot{margin:8px 20px 0;font-size:13px;line-height:1.45;color:var(--text-2)}
+.link{border:0;background:none;color:var(--brand-text);font:600 15px/1 var(--font-corpo);min-height:44px;padding:0 4px;display:inline-flex;align-items:center;gap:4px}
+.link svg{width:18px;height:18px}
+
+.card{background:var(--surface);border-radius:var(--r-lg);margin:0 16px;box-shadow:var(--shadow);overflow:hidden}
+.row{position:relative;padding:10px 16px 11px;min-height:60px;display:flex;flex-direction:column;justify-content:center}
+.row+.row{border-top:.5px solid var(--line)}
+.row+.row::before{content:none}
+.row:focus-within{background:var(--surface-2)}
+.row>label,.row>.lbl{font-size:13px;line-height:1.2;color:var(--text-2);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+.row input[type=text],.row input[type=date],.row input[type=datetime-local],.row input[type=url],.row input[type=password],.row textarea{
+  width:100%;border:0;background:transparent;padding:2px 0;font-size:17px;min-height:30px;-webkit-appearance:none;appearance:none;border-radius:0}
+.row input::placeholder,.row textarea::placeholder{color:var(--text-3)}
+.row input[type=date],.row input[type=datetime-local]{min-height:30px;display:block;text-align:left}
+.row input::-webkit-date-and-time-value{text-align:left}
+.row textarea{resize:vertical;min-height:88px;line-height:1.45}
+.row input:focus-visible,.row textarea:focus-visible{outline:none}
+.row:has(input:focus-visible,textarea:focus-visible){box-shadow:inset 0 0 0 3px var(--focus)}
+.row.split{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.row.split>label{margin:0;font-size:17px;color:var(--text)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;background:var(--fill);font-size:13px;color:var(--text-2);font-weight:700}
+.err{margin:6px 0 0;font-size:14px;color:var(--alert-text);display:flex;gap:6px;align-items:flex-start}
+.err::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;margin-top:7px}
+[aria-invalid="true"]{caret-color:var(--alert-text)}
+.row.invalid,.tile.invalid,.card.invalid{box-shadow:inset 0 0 0 2px var(--alert-text)}
+.row.invalid{background:var(--alert-bg)}
+
+/* ---------- Mosaicos de sinais vitais ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px}
+.tile{background:var(--surface);border-radius:var(--r-lg);padding:13px 14px 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:124px;cursor:text;position:relative}
+.tile.wide{grid-column:1/-1}
+.tile:has(input.num:focus){box-shadow:inset 0 0 0 3px var(--focus)}
+.tile-h{display:flex;align-items:center;gap:7px;font:700 15px/1.2 var(--font-corpo);color:var(--brand-text)}
+.tile-h svg{width:18px;height:18px;flex:none}
+.tile-h .tile-x{margin-left:auto;font-weight:400;color:var(--text-3);font-size:13px}
+.val{display:flex;align-items:baseline;gap:4px;margin-top:auto;flex-wrap:wrap}
+input.num{border:0;background:transparent;padding:0;margin:0;font:500 34px/1.1 var(--font-titulo);font-variant-numeric:tabular-nums;color:var(--text);
+  width:1.6ch;max-width:6ch;min-width:0;-moz-appearance:textfield;letter-spacing:-.01em;transition:width .08s}
+input.num::placeholder{color:var(--text-3);font-weight:300}
+input.num:focus{outline:none}
+.slash{font:300 30px/1 var(--font-titulo);color:var(--text-3);margin:0 2px}
+.unit{font-size:15px;color:var(--text-2);margin-left:2px}
+.st{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);min-height:18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--fill-2);flex:none}
+.st[data-n="ok"] .dot{background:var(--brand)}
+.st[data-n="at"] .dot{background:var(--orange)}
+.st[data-n="al"]{color:var(--alert-text);font-weight:700}
+.st[data-n="al"] .dot{background:var(--alert-text)}
+.st[data-n="at"]{color:var(--text)}
+.tile .err{margin-top:0}
+.tile-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:.5px solid var(--line);padding-top:10px;margin-top:4px}
+.tile-row label{font-size:15px}
+.o2{display:flex;align-items:baseline;gap:4px}
+.o2 input.num{font-size:24px}
+
+/* Dor 0–10 */
+.pain{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:4px}
+@media (max-width:420px){.pain{grid-template-columns:repeat(6,1fr)}}
+.pain label{position:relative}
+.pain input{position:absolute;opacity:0;inset:0;margin:0;pointer-events:none}
+.pain span{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:var(--fill);font:600 17px/1 var(--font-titulo);font-variant-numeric:tabular-nums;color:var(--text);transition:transform .12s,background .15s}
+.pain label:active span{transform:scale(.94)}
+.pain input:checked+span{background:var(--strong);color:var(--on-strong)}
+.pain input[data-n="at"]:checked+span{background:var(--orange);color:#3a2205}
+.pain input[data-n="al"]:checked+span{background:var(--alert-text);color:#fff}
+.pain input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.pain-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-top:2px}
+
+/* ---------- Controlo segmentado ---------- */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:12px;padding:2px;gap:2px;margin-top:4px}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 6px;border-radius:10px;font:600 15px/1.15 var(--font-corpo);color:var(--text-2);transition:background .15s,color .15s,box-shadow .15s}
+.seg input:checked+span{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:1px}
+
+/* ---------- Lista de opções (rádio) ---------- */
+.opts{display:flex;flex-direction:column;margin:2px -4px 0}
+.opt{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 4px;border-radius:10px;cursor:pointer}
+.opt:active{background:var(--fill)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--fill-2);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.ck svg{width:14px;height:14px;opacity:0;color:var(--on-strong);transition:opacity .15s}
+.opt input:checked~.ck{background:var(--strong);border-color:var(--strong)}
+.opt input:checked~.ck svg{opacity:1}
+.opt input:focus-visible~.ck{outline:3px solid var(--focus);outline-offset:2px}
+.opt-t{flex:1;font-size:16px;line-height:1.3}
+.opt-t small{display:block;font-size:13px;color:var(--text-2);margin-top:2px}
+.pts{flex:none;font:600 15px/1 var(--font-titulo);color:var(--text-3);font-variant-numeric:tabular-nums;min-width:2.4ch;text-align:right}
+.opt input:checked~.pts{color:var(--text)}
+
+/* ---------- Escala: item e resumo ---------- */
+.q{padding:14px 16px 10px}
+.q+.q{border-top:.5px solid var(--line)}
+.q-t{font-size:16px;font-weight:700;line-height:1.3;display:flex;gap:10px}
+.q-n{flex:none;font:600 13px/22px var(--font-titulo);color:var(--text-3);width:16px}
+.q .seg,.q .opts{margin-left:26px}
+.score{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:.5px solid var(--line)}
+.score-v{font:300 40px/1 var(--font-titulo);font-variant-numeric:tabular-nums;color:var(--text);min-width:2.2ch}
+.score-v small{font:400 15px/1 var(--font-corpo);color:var(--text-3);margin-left:2px}
+.score-c{flex:1;min-width:0}
+.score-c .st{font-size:15px}
+.meter{height:6px;border-radius:3px;background:var(--fill);margin-top:8px;overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:var(--brand);border-radius:3px;transition:width .35s cubic-bezier(.2,.8,.2,1),background .2s}
+.meter i[data-n="at"]{background:var(--orange)} .meter i[data-n="al"]{background:var(--alert-text)}
+
+/* ---------- Cronómetro TUG ---------- */
+.sw{padding:18px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:14px;border-bottom:.5px solid var(--line)}
+.sw-t{font:200 64px/1 var(--font-titulo);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--text)}
+.sw-t small{font:400 22px/1 var(--font-corpo);color:var(--text-3);margin-left:4px}
+.sw-b{display:flex;width:100%;justify-content:space-between;align-items:center;max-width:320px}
+.round{width:78px;height:78px;border-radius:50%;border:0;font:600 16px/1 var(--font-corpo);display:grid;place-items:center;position:relative;transition:transform .12s}
+.round::after{content:"";position:absolute;inset:3px;border-radius:50%;border:2px solid var(--surface)}
+.round:active{transform:scale(.95)}
+.round.go{background:var(--strong);color:var(--on-strong)}
+.round.stop{background:var(--alert-text);color:#fff}
+.round.ghost{background:var(--fill);color:var(--text)}
+.round:disabled{opacity:.4;cursor:not-allowed}
+.sw-hint{font-size:13px;color:var(--text-2);text-align:center;max-width:300px;margin:0}
+
+/* ---------- Interruptor ---------- */
+.sw-toggle{position:relative;flex:none;width:51px;height:31px}
+.sw-toggle input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw-toggle span{position:absolute;inset:0;border-radius:16px;background:var(--fill-2);transition:background .2s}
+.sw-toggle span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sw-toggle input:checked+span{background:var(--brand-text)}
+.sw-toggle input:checked+span::after{transform:translateX(20px)}
+.sw-toggle input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- Botões ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:var(--r-md);border:0;
+  font:700 17px/1 var(--font-corpo);transition:transform .12s,opacity .15s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--strong);color:var(--on-strong)}
+.btn.secondary{background:var(--fill);color:var(--strong)}
+.btn.danger{background:transparent;color:var(--alert-text)}
+.btn.small{min-height:44px;font-size:15px;padding:0 14px;border-radius:12px}
+.btn.block{width:100%}
+.btn[aria-busy="true"]{pointer-events:none;opacity:.85}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- Barra inferior ---------- */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.bottombar .wrap{display:flex;align-items:center;gap:12px}
+.bb-s{flex:1;min-width:0;font-size:14px;line-height:1.3;color:var(--text-2)}
+.bb-s b{display:block;color:var(--text);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-s .al{color:var(--alert-text);font-weight:700}
+
+/* ---------- Folhas (dialog) ---------- */
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:min(92dvh,92vh);border-radius:22px 22px 0 0;background:var(--bg);color:var(--text);
+  box-shadow:0 -10px 40px rgba(0,0,0,.18);overflow:hidden;display:flex;flex-direction:column}
+dialog.sheet:not([open]){display:none}
+dialog.sheet::backdrop{background:rgba(6,20,23,.42)}
+@media (min-width:700px){dialog.sheet{margin:auto;border-radius:22px;max-height:86vh}}
+@media (prefers-reduced-motion:no-preference){
+  dialog.sheet[open]{animation:up .32s cubic-bezier(.2,.9,.25,1)}
+  dialog.sheet[open]::backdrop{animation:fade .25s ease}
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:26px 8px 6px 20px;position:relative;flex:none}
+.sheet-h::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--fill-2)}
+.sheet-h h2{margin:0;font:500 21px/1.2 var(--font-titulo);color:var(--strong)}
+.sheet-b{overflow-y:auto;padding:4px 0 calc(20px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sheet-b .card{margin-bottom:0}
+.sheet-actions{display:flex;flex-direction:column;gap:8px;padding:20px 16px 0}
+.prose{padding:0 20px;font-size:16px;line-height:1.5}
+.prose h3{font:600 13px/1.2 var(--font-corpo);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin:20px 0 6px}
+.prose p{margin:0 0 8px}
+.prose ol{padding-left:20px;margin:0;font-size:14px;color:var(--text-2)}
+.prose li{margin-bottom:6px;word-break:break-word}
+
+/* Revisão */
+.rv-who{padding:4px 20px 0}
+.rv-who b{font:500 22px/1.2 var(--font-titulo);display:block;color:var(--text)}
+.rv-who span{font-size:15px;color:var(--text-2)}
+.alerts{margin:16px 16px 0;padding:12px 16px;border-radius:var(--r-md);background:var(--alert-bg);border:1px solid var(--alert-line);color:var(--alert-text)}
+.alerts b{display:block;font-size:15px;margin-bottom:4px}
+.alerts ul{margin:0;padding-left:18px;font-size:15px}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:48px}
+.kv+.kv{border-top:.5px solid var(--line)}
+.kv dt{font-size:16px;color:var(--text)}
+.kv dd{margin:0;text-align:right;font-size:16px;color:var(--text-2);display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.kv dd b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.kv dd .dot{order:-1}
+.kv .dot[data-n="ok"]{background:var(--brand)} .kv .dot[data-n="at"]{background:var(--orange)} .kv .dot[data-n="al"]{background:var(--alert-text)}
+dl{margin:0}
+
+/* Resultado do envio */
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 24px 8px;gap:8px}
+.done h3{margin:8px 0 0;font:400 26px/1.2 var(--font-titulo);color:var(--text)}
+.done p{margin:0;color:var(--text-2);font-size:16px;max-width:340px}
+.badge{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--ok-bg);color:var(--brand-text)}
+.badge.warn{background:var(--warn-bg);color:var(--alert-text)}
+.badge svg{width:44px;height:44px}
+.badge .draw{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .15s cubic-bezier(.65,0,.35,1) forwards}
+@media (prefers-reduced-motion:reduce){.badge .draw{animation:none;stroke-dashoffset:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* Toast */
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:max-content;top:calc(env(safe-area-inset-top) + 10px);z-index:60;transform:translateY(-160%);transition:transform .35s cubic-bezier(.2,.9,.25,1);
+  background:var(--text);color:var(--bg);border-radius:22px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:12px;font-size:15px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast.show{transform:none}
+.toast button{border:0;background:rgba(127,127,127,.25);color:inherit;border-radius:14px;min-height:32px;padding:0 12px;font-weight:700;font-size:14px}
+.toast:not(:has(button:not([hidden]))){padding-right:18px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media (min-width:700px){.hero{padding-top:18px}.hero h1{font-size:40px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <img class="logo logo-pos" src="{{LOGO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
+    <img class="logo logo-neg" src="{{LOGO_NEGATIVO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
+    <span class="spacer"></span>
+    <button class="icon-btn" id="btnFila" type="button" hidden aria-label="Registos por enviar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 .5 7.97"/><path d="M12 12v7m0 0-2.5-2.5M12 19l2.5-2.5"/></svg>
+      <span class="pend" id="filaN">0</span>
+    </button>
+    <button class="icon-btn" id="btnCfg" type="button" aria-label="Definições">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Sinais vitais</h1>
+    <p id="hoje">Glicemia e risco de queda</p>
+  </div>
+  <div class="banner" id="banner" hidden>
+    <div style="flex:1"><strong>Falta ligar à folha de registos</strong><p>Uma vez por dispositivo: endereço e código de acesso.</p></div>
+    <button class="btn secondary small" type="button" data-open="cfg">Ligar</button>
+  </div>
+</div>
+
+<nav class="steps" aria-label="Secções do formulário">
+  <div class="wrap" id="steps">
+    <button class="step" type="button" data-go="s-utente" data-state="vazio"><span class="ring" aria-hidden="true"></span>Utente</button>
+    <button class="step" type="button" data-go="s-vitais" data-state="vazio"><span class="ring" aria-hidden="true"></span>Sinais vitais</button>
+    <button class="step" type="button" data-go="s-glic" data-state="vazio"><span class="ring" aria-hidden="true"></span>Glicemia</button>
+    <button class="step" type="button" data-go="s-quedas" data-state="vazio"><span class="ring" aria-hidden="true"></span>Quedas</button>
+    <button class="step" type="button" data-go="s-notas" data-state="vazio"><span class="ring" aria-hidden="true"></span>Notas</button>
+  </div>
+</nav>
+
+<form id="f" class="wrap" novalidate autocomplete="off">
+
+  <!-- ============ UTENTE ============ -->
+  <section class="sec" id="s-utente" aria-labelledby="h-utente">
+    <div class="sec-h"><h2 id="h-utente">Utente</h2><span class="sec-meta" id="m-utente"></span></div>
+    <div class="card">
+      <div class="row" data-f="utente_nome">
+        <label for="utente_nome">Nome completo</label>
+        <input type="text" id="utente_nome" name="utente_nome" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="120" placeholder="Nome do utente" required>
+      </div>
+      <div class="row" data-f="utente_data_nasc">
+        <label for="utente_data_nasc">Data de nascimento <span class="chip" id="idade" hidden></span></label>
+        <input type="date" id="utente_data_nasc" name="utente_data_nasc" min="1900-01-01" required>
+      </div>
+      <div class="row" data-f="avaliado_em">
+        <label for="avaliado_em">Data e hora da avaliação</label>
+        <input type="datetime-local" id="avaliado_em" name="avaliado_em" required>
+      </div>
+      <div class="row" data-f="profissional">
+        <label for="profissional">Profissional</label>
+        <input type="text" id="profissional" name="profissional" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="80" placeholder="Nome de quem avalia" required>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SINAIS VITAIS ============ -->
+  <section class="sec" id="s-vitais" aria-labelledby="h-vitais">
+    <div class="sec-h"><h2 id="h-vitais">Sinais vitais</h2><span class="sec-meta" id="m-vitais"></span></div>
+    <div class="tiles">
+      <div class="tile wide" data-f="ta" data-k="ta">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg>Tensão arterial</div>
+        <div class="val">
+          <input class="num" id="ta_sist" name="ta_sist" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Tensão arterial sistólica, mmHg" enterkeyhint="next">
+          <span class="slash" aria-hidden="true">/</span>
+          <input class="num" id="ta_diast" name="ta_diast" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Tensão arterial diastólica, mmHg" enterkeyhint="next">
+          <span class="unit">mmHg</span>
+        </div>
+        <div class="st" data-st="ta" aria-live="polite"><span class="dot"></span><span>Sistólica / diastólica</span></div>
+      </div>
+      <div class="tile" data-f="fc" data-k="fc">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Freq. cardíaca</div>
+        <div class="val"><input class="num" id="fc" name="fc" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Frequência cardíaca, batimentos por minuto" enterkeyhint="next"><span class="unit">bpm</span></div>
+        <div class="st" data-st="fc" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
+      </div>
+      <div class="tile" data-f="fr" data-k="fr">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h10a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M4 17h6"/></svg>Freq. respiratória</div>
+        <div class="val"><input class="num" id="fr" name="fr" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Frequência respiratória, ciclos por minuto" enterkeyhint="next"><span class="unit">cpm</span></div>
+        <div class="st" data-st="fr" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
+      </div>
+      <div class="tile wide" data-f="spo2" data-k="spo2">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2"/></svg>Saturação de O₂</div>
+        <div class="val"><input class="num" id="spo2" name="spo2" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Saturação periférica de oxigénio, percentagem" enterkeyhint="next"><span class="unit">%</span></div>
+        <div class="st" data-st="spo2" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
+        <div class="tile-row">
+          <label for="o2_suplementar">Com O₂ suplementar</label>
+          <span class="sw-toggle"><input type="checkbox" role="switch" id="o2_suplementar" name="o2_suplementar"><span></span></span>
+        </div>
+        <div class="tile-row" id="o2Linha" hidden data-f="o2_lmin">
+          <label for="o2_lmin">Débito</label>
+          <span class="o2"><input class="num" id="o2_lmin" name="o2_lmin" inputmode="decimal" maxlength="4" placeholder="–" aria-label="Débito de oxigénio, litros por minuto"><span class="unit">L/min</span></span>
+        </div>
+      </div>
+      <div class="tile wide" data-f="temperatura" data-k="temperatura">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z"/><path d="M12 9v7"/></svg>Temperatura</div>
+        <div class="val"><input class="num" id="temperatura" name="temperatura" inputmode="decimal" maxlength="4" placeholder="–" aria-label="Temperatura corporal, graus Celsius" enterkeyhint="next"><span class="unit">°C</span></div>
+        <div class="st" data-st="temperatura" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
+      </div>
+      <div class="tile wide" data-k="dor" style="cursor:default">
+        <div class="tile-h" id="dorLbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 16a4 4 0 0 1 7 0M9 10h.01M15 10h.01"/></svg>Dor<span class="tile-x">escala numérica 0–10</span></div>
+        <div class="pain" role="radiogroup" aria-labelledby="dorLbl" id="dor"></div>
+        <div class="pain-legend" aria-hidden="true"><span>Sem dor</span><span>Dor máxima</span></div>
+        <div class="st" data-st="dor" aria-live="polite"><span class="dot"></span><span>Por avaliar · toca de novo para limpar</span></div>
+      </div>
+    </div>
+    <p class="foot">A cor sinaliza valores fora do intervalo habitual num adulto, com base nos parâmetros do NEWS2. É apoio à leitura e não substitui o juízo clínico.</p>
+  </section>
+
+  <!-- ============ GLICEMIA ============ -->
+  <section class="sec" id="s-glic" aria-labelledby="h-glic">
+    <div class="sec-h"><h2 id="h-glic">Glicemia capilar</h2>
+      <button class="link" type="button" data-info="glic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Alvos</button>
+    </div>
+    <div class="tiles">
+      <div class="tile wide" data-f="glicemia" data-k="glicemia">
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>Glicemia<span class="tile-x" id="glicAlvo"></span></div>
+        <div class="val"><input class="num" id="glicemia" name="glicemia" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Glicemia capilar, miligramas por decilitro" enterkeyhint="done"><span class="unit">mg/dL</span></div>
+        <div class="st" data-st="glicemia" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row" data-f="glicemia_momento">
+        <span class="lbl" id="lblMomento">Momento da medição</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lblMomento">
+          <label><input type="radio" name="glicemia_momento" value="Jejum"><span>Jejum</span></label>
+          <label><input type="radio" name="glicemia_momento" value="Pós-prandial"><span>Pós-prandial</span></label>
+          <label><input type="radio" name="glicemia_momento" value="Ocasional"><span>Ocasional</span></label>
+        </div>
+      </div>
+      <div class="row" data-f="glicemia_perfil">
+        <span class="lbl" id="lblPerfil">Perfil</span>
+        <div class="opts" role="radiogroup" aria-labelledby="lblPerfil" id="perfis"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUEDAS ============ -->
+  <section class="sec" id="s-quedas" aria-labelledby="h-quedas">
+    <div class="sec-h"><h2 id="h-quedas">Risco de queda</h2><span class="sec-meta" id="m-quedas"></span></div>
+
+    <div class="sub-h"><h3>Escala de Quedas de Morse</h3>
+      <span><button class="link" type="button" id="morseLimpar" hidden>Limpar</button><button class="link" type="button" data-info="morse" aria-label="Sobre a Escala de Morse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Sobre</button></span>
+    </div>
+    <div class="card" id="morseCard" data-f="morse">
+      <div class="score">
+        <div class="score-v" id="morseTot">0<small>/125</small></div>
+        <div class="score-c">
+          <div class="st" data-st="morse" aria-live="polite"><span class="dot"></span><span>0 de 6 itens</span></div>
+          <div class="meter" aria-hidden="true"><i id="morseBar"></i></div>
+        </div>
+      </div>
+      <div id="morseItens"></div>
+    </div>
+
+    <div class="sub-h"><h3>Timed Up and Go</h3>
+      <button class="link" type="button" data-info="tug" aria-label="Sobre o Timed Up and Go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Como aplicar</button>
+    </div>
+    <div class="card" id="tugCard">
+      <div class="sw" id="swBox">
+        <div class="sw-t" id="swT" aria-live="off">0,0<small>s</small></div>
+        <div class="sw-b">
+          <button class="round ghost" type="button" id="swReset" disabled>Repor</button>
+          <button class="round go" type="button" id="swGo">Iniciar</button>
+        </div>
+        <p class="sw-hint">Começa ao sinal «vamos» e para quando volta a sentar-se.</p>
+      </div>
+      <div class="row" data-f="tug_segundos">
+        <label for="tug_segundos">Tempo registado</label>
+        <div class="val" style="margin:0"><input class="num" id="tug_segundos" name="tug_segundos" inputmode="decimal" maxlength="5" placeholder="–" style="font-size:28px"><span class="unit">segundos</span></div>
+        <div class="st" data-st="tug" aria-live="polite" style="margin-top:4px"><span class="dot"></span><span>Por realizar</span></div>
+      </div>
+      <div class="row" data-f="tug_auxiliar">
+        <span class="lbl" id="lblAux">Auxiliar de marcha durante o teste</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lblAux">
+          <label><input type="radio" name="tug_auxiliar" value="Nenhum"><span>Nenhum</span></label>
+          <label><input type="radio" name="tug_auxiliar" value="Bengala/canadiana"><span>Bengala</span></label>
+          <label><input type="radio" name="tug_auxiliar" value="Andarilho"><span>Andarilho</span></label>
+        </div>
+      </div>
+      <div class="row split">
+        <label for="tug_nao_realizado">Não foi possível realizar</label>
+        <span class="sw-toggle"><input type="checkbox" role="switch" id="tug_nao_realizado" name="tug_nao_realizado"><span></span></span>
+      </div>
+      <div class="row" id="tugMotivoRow" data-f="tug_motivo" hidden>
+        <span class="lbl" id="lblMotivo">Motivo</span>
+        <div class="opts" role="radiogroup" aria-labelledby="lblMotivo">
+          <label class="opt"><input type="radio" name="tug_motivo" value="Acamado / sem marcha"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="opt-t">Acamado ou sem marcha</span></label>
+          <label class="opt"><input type="radio" name="tug_motivo" value="Instabilidade / risco"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="opt-t">Instabilidade ou risco no momento</span></label>
+          <label class="opt"><input type="radio" name="tug_motivo" value="Recusa"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="opt-t">Recusa do utente</span></label>
+          <label class="opt"><input type="radio" name="tug_motivo" value="Outro"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="opt-t">Outro <small>Explica nas notas</small></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NOTAS ============ -->
+  <section class="sec" id="s-notas" aria-labelledby="h-notas">
+    <div class="sec-h"><h2 id="h-notas">Notas</h2><span class="sec-meta">Opcional</span></div>
+    <div class="card">
+      <div class="row" data-f="observacoes">
+        <label for="observacoes">Observações</label>
+        <textarea id="observacoes" name="observacoes" maxlength="1500" rows="3" placeholder="Contexto da medição, intercorrências, o que foi comunicado…"></textarea>
+      </div>
+    </div>
+    <p class="foot">Escreve só o necessário. Evita dados de terceiros (familiares, vizinhos) e diagnósticos que não sejam relevantes para este registo.</p>
+  </section>
+</form>
+
+<div class="bottombar">
+  <div class="wrap">
+    <div class="bb-s" id="bbS" aria-live="polite"><b>Novo registo</b>Preenche o que avaliaste</div>
+    <button class="btn primary" type="button" id="btnRever">Rever</button>
+  </div>
+</div>
+
+<!-- ============ FOLHA: REVER E ENVIAR ============ -->
+<dialog class="sheet" id="dlgRever" aria-labelledby="rvTitulo">
+  <div class="sheet-h"><h2 id="rvTitulo">Rever registo</h2><button class="link" type="button" id="rvFechar" data-close>Editar</button></div>
+  <div class="sheet-b" id="rvCorpo"></div>
+</dialog>
+
+<!-- ============ FOLHA: DEFINIÇÕES ============ -->
+<dialog class="sheet" id="dlgCfg" aria-labelledby="cfgTitulo">
+  <div class="sheet-h"><h2 id="cfgTitulo">Definições</h2><button class="link" type="button" data-close>Fechar</button></div>
+  <div class="sheet-b">
+    <div class="sub-h" style="padding-top:8px"><h3>Ligação à folha de registos</h3></div>
+    <div class="card">
+      <div class="row" data-f="cfg_url">
+        <label for="cfg_url">Endereço da app da Web (Apps Script)</label>
+        <input type="url" id="cfg_url" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec">
+      </div>
+      <div class="row" data-f="cfg_token">
+        <label for="cfg_token">Código de acesso <button class="link" type="button" id="verToken" style="min-height:0;padding:0;font-size:13px">Mostrar</button></label>
+        <input type="password" id="cfg_token" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Fornecido pela coordenação">
+      </div>
+      <div class="row" data-f="cfg_prof">
+        <label for="cfg_prof">O meu nome (profissional)</label>
+        <input type="text" id="cfg_prof" autocapitalize="words" maxlength="80" placeholder="Preenche o campo Profissional por omissão">
+      </div>
+    </div>
+    <p class="foot" id="cfgMsg" aria-live="polite">Ficam guardados só neste dispositivo.</p>
+    <div class="sheet-actions" style="flex-direction:row">
+      <button class="btn secondary" type="button" id="cfgTestar" style="flex:1">Testar</button>
+      <button class="btn primary" type="button" id="cfgGuardar" style="flex:1">Guardar</button>
+    </div>
+
+    <div class="sub-h"><h3>Registos por enviar</h3><span class="sec-meta" id="cfgFilaN">0</span></div>
+    <div class="card">
+      <div class="row split"><span style="font-size:16px">Enviar agora</span><button class="btn secondary small" type="button" id="filaEnviar">Enviar</button></div>
+      <div class="row split"><span style="font-size:16px">Descarregar em CSV</span><button class="btn secondary small" type="button" id="filaCsv">CSV</button></div>
+      <div class="row split"><span style="font-size:16px">Apagar deste dispositivo</span><button class="btn danger small" type="button" id="filaApagar">Apagar</button></div>
+    </div>
+    <p class="foot">Sem rede, o registo fica guardado aqui e segue sozinho quando a ligação voltar. Enquanto não seguir, contém dados de saúde neste telemóvel: não o partilhes nem o deixes desbloqueado.</p>
+
+    <div class="sub-h"><h3>Este dispositivo</h3></div>
+    <div class="card">
+      <div class="row split"><span style="font-size:16px">Esquecer ligação e nome</span><button class="btn danger small" type="button" id="cfgEsquecer">Esquecer</button></div>
+    </div>
+    <p class="foot">Versão <span id="versao"></span> · HC Healthcare &amp; Innovation</p>
+  </div>
+</dialog>
+
+<!-- ============ FOLHA: INFORMAÇÃO ============ -->
+<dialog class="sheet" id="dlgInfo" aria-labelledby="infoTitulo">
+  <div class="sheet-h"><h2 id="infoTitulo"></h2><button class="link" type="button" data-close>Fechar</button></div>
+  <div class="sheet-b"><div class="prose" id="infoCorpo"></div></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
+
+<script>
+"use strict";
+var VERSAO = "{{VERSAO}}";
+
+/* ---------- Escalas: fonte única em src/shared/escalas.js (Morse, com fontes verificadas) ---------- */
+{{ESCALAS_JS}}
+/* nível visual de cada classe da Morse, pela ordem de MORSE_CLASSES (alto, baixo, sem risco) */
+var MORSE_NIVEL = ["al", "at", "ok"];
+
+var PERFIS = [
+  ["Sem diabetes conhecida", ""],
+  ["Diabético", "Sem antidiabéticos orais nem insulina"],
+  ["Diabético sob ADO", "Antidiabéticos orais, sem insulina"],
+  ["Diabético sob insulinoterapia", "Com ou sem ADO associados"]
+];
+
+var INFO = {
+  morse: {t: "Escala de Quedas de Morse", h: [
+    ["O que avalia", MORSE_INFO.descricao], ["Leitura", MORSE_INFO.leitura], ["Uso", MORSE_INFO.uso]],
+    f: MORSE_INFO.fontes},
+  tug: {t: "Timed Up and Go", h: [
+    ["Como aplicar", "Cadeira com braços e encosto, encostada à parede. Marca 3 metros no chão a partir da frente da cadeira. A pessoa começa sentada, costas apoiadas, com o calçado e o auxiliar de marcha habituais. Ao sinal «vamos», levanta-se, caminha até à marca ao seu ritmo normal e seguro, dá a volta, regressa e senta-se. O tempo para quando as costas voltam a tocar no encosto."],
+    ["Leitura", "Abaixo de 12 segundos não indica risco aumentado; a partir de 12 segundos, o risco de queda está aumentado (critério do programa STEADI). Tempos de 30 segundos ou mais associam-se a dependência na mobilidade (Podsiadlo & Richardson, 1991). Observa também a marcha: passos curtos, instabilidade, uso de apoios."],
+    ["Segurança", "Fica perto da pessoa durante todo o teste. Se não for seguro, não realizes e regista o motivo."]],
+    f: ["Podsiadlo D, Richardson S. The timed “Up & Go”: a test of basic functional mobility for frail elderly persons. Journal of the American Geriatrics Society. 1991;39(2):142–148. doi:10.1111/j.1532-5415.1991.tb01616.x",
+        "Centers for Disease Control and Prevention. STEADI — Assessment: Timed Up & Go (TUG). 2017.",
+        "Shumway-Cook A, Brauer S, Woollacott M. Predicting the probability for falls in community-dwelling older adults using the Timed Up & Go Test. Physical Therapy. 2000;80(9):896–903. doi:10.1093/ptj/80.9.896"]},
+  glic: {t: "Glicemia: alvos usados", h: [
+    ["Sem diabetes conhecida", "Jejum: 70–99 mg/dL no intervalo de referência, 100–125 acima, 126 ou mais elevada. Pós-prandial ou ocasional: abaixo de 140 no intervalo, 140–199 acima, 200 ou mais elevada. Uma medição capilar isolada não faz diagnóstico."],
+    ["Com diabetes", "Alvos habituais no adulto: 80–130 mg/dL em jejum e abaixo de 180 após as refeições. A partir de 250 sinaliza-se como muito acima. Em pessoas idosas, frágeis ou com várias doenças, os alvos são individualizados e costumam ser mais largos: segue o que estiver definido no plano do utente."],
+    ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia. 300 ou mais é sinalizado em qualquer perfil."]],
+    f: ["American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes — secções 2 (Diagnóstico), 6 (Objetivos glicémicos e hipoglicemia) e 13 (Pessoas idosas). Diabetes Care, suplemento anual."]}
+};
+
+/* ---------- Utilitários ---------- */
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+var F = document.getElementById("f");
+function store(kind) { try { return kind === "s" ? window.sessionStorage : window.localStorage; } catch (e) { return null; } }
+function sGet(kind, k, d) { try { var st = store(kind); var v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function sSet(kind, k, v) { try { var st = store(kind); if (!st) return false; if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+var K = { cfg: "hcsv.cfg", fila: "hcsv.fila", rasc: "hcsv.rascunho" };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function agoraLocal() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function hojeISO() { return agoraLocal().slice(0, 10); }
+function fmt(v, dec) { if (v == null || isNaN(v)) return "—"; return Number(v).toLocaleString("pt-PT", {minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0}); }
+function dataPT(iso) { if (!iso) return ""; var p = iso.split("T"), d = p[0].split("-"); return d[2] + "/" + d[1] + "/" + d[0] + (p[1] ? ", " + p[1].slice(0, 5) : ""); }
+function uuid() {
+  if (window.crypto && crypto.randomUUID) { try { return crypto.randomUUID(); } catch (e) {} }
+  var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+  return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+}
+function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---------- Construção das partes dinâmicas ---------- */
+(function construir() {
+  var dor = $("#dor"), h = "";
+  for (var i = 0; i <= 10; i++) h += '<label><input type="radio" name="dor" value="' + i + '" data-n="' + (i >= 7 ? "al" : i >= 4 ? "at" : "ok") + '" aria-label="Dor ' + i + '"><span>' + i + '</span></label>';
+  dor.innerHTML = h;
+  $("#perfis").innerHTML = PERFIS.map(function (p) {
+    return '<label class="opt"><input type="radio" name="glicemia_perfil" value="' + esc(p[0]) + '"><span class="ck">' + CHECK + '</span><span class="opt-t">' + esc(p[0]) + (p[1] ? "<small>" + esc(p[1]) + "</small>" : "") + "</span></label>";
+  }).join("");
+  $("#morseItens").innerHTML = MORSE_ITENS.map(function (it, n) {
+    var curto = it[2].every(function (o) { return o[1].length <= 12 && !o[2]; });
+    var opts = curto
+      ? '<div class="seg" role="radiogroup" aria-labelledby="q-' + it[0] + '">' + it[2].map(function (o) {
+          return '<label><input type="radio" name="' + it[0] + '" value="' + o[0] + '"><span>' + esc(o[1]) + ' · ' + o[0] + '</span></label>'; }).join("") + "</div>"
+      : '<div class="opts" role="radiogroup" aria-labelledby="q-' + it[0] + '">' + it[2].map(function (o) {
+          return '<label class="opt"><input type="radio" name="' + it[0] + '" value="' + o[0] + '"><span class="ck">' + CHECK + '</span><span class="opt-t">' + esc(o[1]) + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="pts">' + o[0] + "</span></label>"; }).join("") + "</div>";
+    return '<div class="q" data-f="' + it[0] + '"><div class="q-t" id="q-' + it[0] + '"><span class="q-n">' + (n + 1) + "</span><span>" + esc(it[1]) + "</span></div>" + opts + "</div>";
+  }).join("");
+  $("#versao").textContent = VERSAO;
+  var d = new Date();
+  var s = d.toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
+  $("#hoje").textContent = s.charAt(0).toUpperCase() + s.slice(1);
+  $("#utente_data_nasc").max = hojeISO();
+})();
+
+/* ---------- Leitura de valores ---------- */
+var LIM = {
+  ta_sist: [40, 300, 0, "mmHg"], ta_diast: [20, 200, 0, "mmHg"], fc: [20, 250, 0, "bpm"], fr: [4, 70, 0, "cpm"],
+  spo2: [50, 100, 0, "%"], temperatura: [30, 44, 1, "°C"], glicemia: [10, 700, 0, "mg/dL"], o2_lmin: [0.5, 15, 1, "L/min"], tug_segundos: [1, 300, 1, "s"]
+};
+function campo(n) { return F.elements[n]; }
+function radio(n) { var el = F.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; }
+function txt(n) { var el = campo(n); return el ? el.value.trim() : ""; }
+/* null = vazio, NaN = inválido */
+function num(n) {
+  var s = txt(n).replace(",", ".");
+  if (!s) return null;
+  if (!/^\d{1,3}(\.\d{0,2})?$/.test(s)) return NaN;
+  var v = parseFloat(s), L = LIM[n];
+  if (L && (v < L[0] || v > L[1])) return NaN;
+  if (L && L[2] === 0 && Math.round(v) !== v) return NaN;
+  return v;
+}
+
+/* ---------- Classificação ---------- */
+var OK = "ok", AT = "at", AL = "al";
+function r(n, t) { return {n: n, t: t}; }
+var CL = {
+  ta_sist: function (v) { return v <= 90 ? r(AL, "Sistólica muito baixa") : v <= 100 ? r(AT, "Sistólica baixa") : v >= 180 ? r(AL, "Sistólica muito alta") : v >= 140 ? r(AT, "Sistólica alta") : r(OK, "No intervalo"); },
+  ta_diast: function (v) { return v < 50 ? r(AL, "Diastólica muito baixa") : v >= 110 ? r(AL, "Diastólica muito alta") : v >= 90 ? r(AT, "Diastólica alta") : r(OK, "No intervalo"); },
+  fc: function (v) { return v <= 40 ? r(AL, "Muito baixa") : v <= 50 ? r(AT, "Baixa") : v >= 131 ? r(AL, "Muito alta") : v >= 91 ? r(AT, "Alta") : r(OK, "No intervalo"); },
+  fr: function (v) { return v <= 8 ? r(AL, "Muito baixa") : v <= 11 ? r(AT, "Baixa") : v >= 25 ? r(AL, "Muito alta") : v >= 21 ? r(AT, "Alta") : r(OK, "No intervalo"); },
+  spo2: function (v) { return v <= 91 ? r(AL, "Muito baixa") : v <= 95 ? r(AT, "Baixa") : r(OK, "No intervalo"); },
+  temperatura: function (v) { return v <= 35 ? r(AL, "Hipotermia") : v <= 36 ? r(AT, "Baixa") : v >= 39.1 ? r(AL, "Febre alta") : v >= 38.1 ? r(AT, "Febre") : r(OK, "No intervalo"); },
+  dor: function (v) { return v === 0 ? r(OK, "Sem dor") : v <= 3 ? r(OK, "Dor ligeira") : v <= 6 ? r(AT, "Dor moderada") : r(AL, "Dor intensa"); },
+  tug: function (v) { return v >= 30 ? r(AL, "Mobilidade dependente (≥ 30 s)") : v >= 12 ? r(AT, "Risco de queda aumentado (≥ 12 s)") : r(OK, "Sem risco aumentado (< 12 s)"); }
+};
+function pior(a, b) { var o = {ok: 0, at: 1, al: 2}; if (!a) return b; if (!b) return a; return o[b.n] > o[a.n] ? b : a; }
+function glicAlvo(momento, perfil) {
+  var dm = perfil && perfil !== PERFIS[0][0];
+  if (!momento || !perfil) return null;
+  if (dm) return momento === "Jejum" ? "alvo 80–130" : "alvo < 180";
+  return momento === "Jejum" ? "referência 70–99" : "referência < 140";
+}
+function glicClass(v, momento, perfil) {
+  var ins = /insulin|ADO/.test(perfil || "");
+  if (v < 54) return r(AL, "Hipoglicemia grave (< 54)" + (ins ? " · aplicar protocolo" : ""));
+  if (v < 70) return r(AL, "Hipoglicemia (< 70)" + (ins ? " · aplicar protocolo" : ""));
+  if (v >= 300) return r(AL, "Muito elevada (≥ 300)");
+  if (!momento || !perfil) return r("", "Indica o momento e o perfil para avaliar");
+  var dm = perfil !== PERFIS[0][0];
+  if (dm) {
+    if (v >= 250) return r(AL, "Muito acima do alvo (≥ 250)");
+    if (momento === "Jejum") return v < 80 ? r(AT, "Abaixo do alvo") : v > 130 ? r(AT, "Acima do alvo") : r(OK, "Dentro do alvo");
+    return v >= 180 ? r(AT, "Acima do alvo") : r(OK, "Dentro do alvo");
+  }
+  if (momento === "Jejum") return v >= 126 ? r(AL, "Elevada em jejum (≥ 126)") : v >= 100 ? r(AT, "Acima do intervalo (100–125)") : r(OK, "No intervalo de referência");
+  return v >= 200 ? r(AL, "Elevada (≥ 200)") : v >= 140 ? r(AT, "Acima do intervalo (140–199)") : r(OK, "No intervalo de referência");
+}
+function morseEstado() {
+  var tot = 0, resp = 0;
+  MORSE_ITENS.forEach(function (it) { var v = radio(it[0]); if (v !== "") { resp++; tot += +v; } });
+  var c = null;
+  if (resp === MORSE_ITENS.length) { for (var i = 0; i < MORSE_CLASSES.length; i++) if (tot >= MORSE_CLASSES[i][0]) { c = r(MORSE_NIVEL[i], MORSE_CLASSES[i][1]); break; } }
+  return {tot: tot, resp: resp, c: c};
+}
+function idade(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  var p = iso.split("-").map(Number), h = new Date(), a = h.getFullYear() - p[0];
+  if (h.getMonth() + 1 < p[1] || (h.getMonth() + 1 === p[1] && h.getDate() < p[2])) a--;
+  return a >= 0 && a < 130 ? a : null;
+}
+
+/* ---------- Estado visível ---------- */
+function setSt(key, res, vazio) {
+  var el = $('[data-st="' + key + '"]'); if (!el) return;
+  if (!res) { el.removeAttribute("data-n"); el.lastElementChild.textContent = vazio; return; }
+  if (res.n) el.setAttribute("data-n", res.n); else el.removeAttribute("data-n");
+  el.lastElementChild.textContent = res.t;
+}
+function estadoVitais() {
+  var out = {}, s = num("ta_sist"), d = num("ta_diast");
+  if (s === null && d === null) out.ta = null;
+  else if (Number.isNaN(s) || Number.isNaN(d)) out.ta = r(AL, "Valor impossível");
+  else if (s === null || d === null) out.ta = r("", s === null ? "Falta a sistólica" : "Falta a diastólica");
+  else if (d >= s) out.ta = r(AL, "A diastólica tem de ser menor que a sistólica");
+  else { var w = pior(CL.ta_sist(s), CL.ta_diast(d)); out.ta = w.n === OK ? r(OK, "No intervalo") : w; }
+  ["fc", "fr", "spo2", "temperatura"].forEach(function (k) {
+    var v = num(k); var L = LIM[k];
+    out[k] = v === null ? null : Number.isNaN(v) ? r(AL, "Valor impossível (" + fmt(L[0], L[2]) + "–" + fmt(L[1], L[2]) + " " + L[3] + ")") : CL[k](v);
+  });
+  var dr = radio("dor"); out.dor = dr === "" ? null : CL.dor(+dr);
+  return out;
+}
+var VAZIO = {ta: "Sistólica / diastólica", fc: "Por medir", fr: "Por medir", spo2: "Por medir", temperatura: "Por medir", dor: "Por avaliar · toca de novo para limpar"};
+
+function autosize() {
+  $$("input.num", F).forEach(function (el) { var n = el.value.length; el.style.width = (n ? n + 0.35 : 1.2) + "ch"; });
+}
+function atualizar() {
+  limparErrosResolvidos();
+  autosize();
+  /* utente */
+  var id = idade(txt("utente_data_nasc")), chip = $("#idade");
+  chip.hidden = id === null; if (id !== null) chip.textContent = id + (id === 1 ? " ano" : " anos");
+  var utOk = ["utente_nome", "utente_data_nasc", "avaliado_em", "profissional"].filter(function (n) { return txt(n); }).length;
+
+  /* vitais */
+  var ev = estadoVitais(), nV = 0;
+  Object.keys(VAZIO).forEach(function (k) { setSt(k, ev[k], VAZIO[k]); if (ev[k]) nV++; });
+  $("#o2Linha").hidden = !campo("o2_suplementar").checked;
+
+  /* glicemia */
+  var g = num("glicemia"), gm = radio("glicemia_momento"), gp = radio("glicemia_perfil");
+  var alvo = glicAlvo(gm, gp); $("#glicAlvo").textContent = alvo ? alvo + " mg/dL" : "";
+  var gr = g === null ? null : Number.isNaN(g) ? r(AL, "Valor impossível (10–700 mg/dL)") : glicClass(g, gm, gp);
+  setSt("glicemia", gr, gm && gp ? "Por medir" : "Por medir · indica momento e perfil");
+
+  /* morse */
+  var m = morseEstado();
+  $("#morseTot").firstChild.nodeValue = String(m.tot);
+  var bar = $("#morseBar"); bar.style.width = Math.min(100, m.tot / 125 * 100) + "%";
+  if (m.c) bar.setAttribute("data-n", m.c.n); else bar.removeAttribute("data-n");
+  setSt("morse", m.c ? r(m.c.n, m.c.t) : r("", m.resp + " de 6 itens"), "");
+  $("#morseLimpar").hidden = m.resp === 0;
+
+  /* tug */
+  var nr = campo("tug_nao_realizado").checked, ts = num("tug_segundos");
+  $("#tugMotivoRow").hidden = !nr;
+  $("#swBox").style.opacity = nr ? ".45" : "";
+  $("#swGo").disabled = nr && !sw.on; campo("tug_segundos").disabled = nr;
+  var tr = nr ? r("", "Não realizado" + (radio("tug_motivo") ? " · " + radio("tug_motivo").toLowerCase() : "")) :
+           ts === null ? null : Number.isNaN(ts) ? r(AL, "Valor impossível (1–300 s)") : CL.tug(ts);
+  setSt("tug", tr, "Por realizar");
+
+  /* navegação */
+  var tugFeito = nr ? !!radio("tug_motivo") : ts !== null && !Number.isNaN(ts);
+  setStep("s-utente", utOk, 4);
+  setStep("s-vitais", nV, 6);
+  setStep("s-glic", (g !== null ? 1 : 0) + (gm ? 1 : 0) + (gp ? 1 : 0), 3);
+  setStep("s-quedas", m.resp + (tugFeito ? 1 : 0), 7);
+  setStep("s-notas", txt("observacoes") ? 1 : 0, 1);
+  $("#m-utente").textContent = utOk + " de 4";
+  $("#m-vitais").textContent = nV + " de 6";
+  $("#m-quedas").textContent = "Morse " + m.resp + "/6 · TUG " + (tugFeito ? "✓" : "—");
+
+  /* barra inferior */
+  var al = alertas(), n = contarMedicoes(), nome = txt("utente_nome");
+  var bb = $("#bbS");
+  bb.innerHTML = "<b>" + (nome ? esc(nome) : "Novo registo") + "</b>" +
+    (n === 0 ? "Preenche o que avaliaste" : n + (n === 1 ? " medição" : " medições") + (al.length ? ' · <span class="al">' + al.length + " a sinalizar</span>" : ""));
+}
+function setStep(id, n, tot) {
+  var b = $('.step[data-go="' + id + '"]');
+  b.setAttribute("data-state", $("#" + id + " .invalid") ? "erro" : n === 0 ? "vazio" : n >= tot ? "feito" : "parcial");
+  b.style.setProperty("--p", Math.round(n / tot * 100) + "%");
+}
+function contarMedicoes() {
+  var ev = estadoVitais(), n = 0;
+  Object.keys(ev).forEach(function (k) { if (ev[k]) n++; });
+  if (num("glicemia") !== null) n++;
+  if (morseEstado().resp === 6) n++;
+  if (num("tug_segundos") !== null || campo("tug_nao_realizado").checked) n++;
+  return n;
+}
+function alertas() {
+  var out = [], ev = estadoVitais(), nomes = {ta: "Tensão arterial", fc: "Frequência cardíaca", fr: "Frequência respiratória", spo2: "SpO₂", temperatura: "Temperatura", dor: "Dor"};
+  Object.keys(ev).forEach(function (k) { if (ev[k] && ev[k].n === AL) out.push(nomes[k] + ": " + ev[k].t.toLowerCase()); });
+  var g = num("glicemia");
+  if (g !== null && !Number.isNaN(g)) { var gc = glicClass(g, radio("glicemia_momento"), radio("glicemia_perfil")); if (gc.n === AL) out.push("Glicemia: " + gc.t.toLowerCase()); }
+  var m = morseEstado(); if (m.c && m.c.n === AL) out.push("Morse " + m.tot + ": alto risco de queda");
+  var t = num("tug_segundos"); if (!campo("tug_nao_realizado").checked && t !== null && !Number.isNaN(t) && CL.tug(t).n !== OK) out.push("TUG " + fmt(t, 1) + " s: " + CL.tug(t).t.replace(/ \(.*\)/, "").toLowerCase());
+  return out;
+}
+
+/* ---------- Validação ---------- */
+function marcaErro(f, msg) {
+  var box = F.querySelector('[data-f="' + f + '"]') || document.querySelector('[data-f="' + f + '"]');
+  if (!box) return null;
+  box.classList.add("invalid");
+  var p = box.querySelector(".err[data-err]");
+  if (!p) { p = document.createElement("p"); p.className = "err"; p.setAttribute("data-err", ""); box.appendChild(p); }
+  p.textContent = msg;
+  var inp = box.querySelector("input,textarea"); if (inp) { inp.setAttribute("aria-invalid", "true"); if (!p.id) p.id = "err-" + f; inp.setAttribute("aria-describedby", p.id); }
+  return box;
+}
+function limpaErro(box) {
+  box.classList.remove("invalid");
+  var p = box.querySelector(".err[data-err]"); if (p) p.remove();
+  $$("[aria-invalid]", box).forEach(function (i) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); });
+}
+var errosAtivos = false;
+function limparErrosResolvidos() {
+  if (!errosAtivos) return;
+  var e = validar(), mapa = {};
+  e.forEach(function (x) { mapa[x.f] = x.m; });
+  $$(".invalid").forEach(function (b) { var f = b.getAttribute("data-f"); if (!mapa[f]) limpaErro(b); else { var p = b.querySelector(".err[data-err]"); if (p) p.textContent = mapa[f]; } });
+  if (!e.length) errosAtivos = false;
+}
+function validar() {
+  var e = [];
+  function add(f, m) { e.push({f: f, m: m}); }
+  var nome = txt("utente_nome");
+  if (!nome) add("utente_nome", "Indica o nome do utente."); else if (nome.length < 3 || !/\s/.test(nome)) add("utente_nome", "Escreve o nome completo (nome e apelido).");
+  var dn = txt("utente_data_nasc");
+  if (!dn) add("utente_data_nasc", "Indica a data de nascimento.");
+  else if (dn > hojeISO() || dn < "1900-01-01" || idade(dn) === null) add("utente_data_nasc", "Data de nascimento impossível.");
+  var av = txt("avaliado_em");
+  if (!av) add("avaliado_em", "Indica quando foi feita a avaliação.");
+  else if (new Date(av).getTime() - Date.now() > 3600e3) add("avaliado_em", "A avaliação não pode ficar no futuro.");
+  else if (dn && av.slice(0, 10) < dn) add("avaliado_em", "A avaliação é anterior ao nascimento.");
+  if (!txt("profissional")) add("profissional", "Indica quem fez a avaliação.");
+
+  var s = num("ta_sist"), d = num("ta_diast");
+  if (Number.isNaN(s)) add("ta", "Sistólica impossível (40–300 mmHg).");
+  else if (Number.isNaN(d)) add("ta", "Diastólica impossível (20–200 mmHg).");
+  else if ((s === null) !== (d === null)) add("ta", s === null ? "Falta a sistólica." : "Falta a diastólica.");
+  else if (s !== null && d >= s) add("ta", "A diastólica tem de ser menor que a sistólica.");
+  ["fc", "fr", "spo2", "temperatura", "glicemia", "o2_lmin"].forEach(function (k) {
+    var L = LIM[k]; if (Number.isNaN(num(k))) add(k, "Valor impossível. Intervalo aceite: " + fmt(L[0], L[2]) + "–" + fmt(L[1], L[2]) + " " + L[3] + ".");
+  });
+  if (num("glicemia") !== null && !Number.isNaN(num("glicemia"))) {
+    if (!radio("glicemia_momento")) add("glicemia_momento", "Indica o momento da medição.");
+    if (!radio("glicemia_perfil")) add("glicemia_perfil", "Indica o perfil do utente.");
+  }
+  var m = morseEstado();
+  if (m.resp > 0 && m.resp < 6) MORSE_ITENS.forEach(function (it) { if (radio(it[0]) === "") add(it[0], "Falta responder para fechar a escala (ou usa «Limpar»)."); });
+  if (campo("tug_nao_realizado").checked) { if (!radio("tug_motivo")) add("tug_motivo", "Indica o motivo."); }
+  else if (Number.isNaN(num("tug_segundos"))) add("tug_segundos", "Tempo impossível (1–300 s).");
+  if (contarMedicoes() === 0 && !e.some(function (x) { return x.f === "ta"; })) add("ta", "Regista pelo menos uma medição antes de enviar.");
+  return e;
+}
+
+/* ---------- Registo para a folha ---------- */
+function construirRegisto() {
+  var ev = estadoVitais(), m = morseEstado(), g = num("glicemia"), nr = campo("tug_nao_realizado").checked, t = num("tug_segundos");
+  var gm = radio("glicemia_momento"), gp = radio("glicemia_perfil");
+  function cls(x) { return x && x.n ? x.t : ""; }
+  var reg = {
+    id: uuid(), versao_form: VERSAO, avaliado_em: txt("avaliado_em"), profissional: txt("profissional"),
+    utente_nome: txt("utente_nome").replace(/\s+/g, " "), utente_data_nasc: txt("utente_data_nasc"), idade: idade(txt("utente_data_nasc")),
+    ta_sist: num("ta_sist"), ta_diast: num("ta_diast"), ta_classe: cls(ev.ta),
+    fc: num("fc"), fc_classe: cls(ev.fc), fr: num("fr"), fr_classe: cls(ev.fr),
+    spo2: num("spo2"), spo2_classe: cls(ev.spo2), o2_suplementar: campo("o2_suplementar").checked ? "Sim" : "Não", o2_lmin: campo("o2_suplementar").checked ? num("o2_lmin") : null,
+    temperatura: num("temperatura"), temperatura_classe: cls(ev.temperatura),
+    dor: radio("dor") === "" ? null : +radio("dor"), dor_classe: cls(ev.dor),
+    glicemia: g, glicemia_momento: gm, glicemia_perfil: gp, glicemia_classe: g === null ? "" : cls(glicClass(g, gm, gp)),
+    morse_total: m.resp === 6 ? m.tot : null, morse_classe: m.c ? m.c.t : "",
+    tug_segundos: nr ? null : t, tug_auxiliar: nr ? "" : radio("tug_auxiliar"), tug_nao_realizado: nr ? "Sim" : "Não", tug_motivo: nr ? radio("tug_motivo") : "",
+    tug_classe: !nr && t !== null ? CL.tug(t).t : "",
+    alertas: alertas().join("; "), observacoes: txt("observacoes")
+  };
+  MORSE_ITENS.forEach(function (it) { reg[it[0]] = m.resp === 6 ? +radio(it[0]) : null; });
+  return reg;
+}
+
+/* ---------- Rascunho (sessionStorage, só nesta aba) ---------- */
+var rascT;
+function guardarRascunho() {
+  clearTimeout(rascT);
+  rascT = setTimeout(function () {
+    var o = {};
+    $$("input,textarea", F).forEach(function (el) {
+      if (!el.name) return;
+      if (el.type === "radio") { if (el.checked) o[el.name] = el.value; }
+      else if (el.type === "checkbox") o[el.name] = el.checked;
+      else o[el.name] = el.value;
+    });
+    sSet("s", K.rasc, o);
+  }, 300);
+}
+function aplicar(o) {
+  $$("input,textarea", F).forEach(function (el) {
+    if (!el.name || !(el.name in o)) return;
+    if (el.type === "radio") el.checked = o[el.name] === el.value;
+    else if (el.type === "checkbox") el.checked = !!o[el.name];
+    else el.value = o[el.name];
+  });
+}
+function temConteudo(o) {
+  return Object.keys(o).some(function (k) { return k !== "avaliado_em" && k !== "profissional" && o[k] !== "" && o[k] !== false; });
+}
+function limparForm() {
+  F.reset(); swReset();
+  campo("avaliado_em").value = agoraLocal();
+  campo("profissional").value = (sGet("l", K.cfg, {}).prof || "");
+  $$(".invalid").forEach(limpaErro); errosAtivos = false;
+  $$(".step").forEach(function (s) { s.setAttribute("data-state", "vazio"); });
+  sSet("s", K.rasc, null);
+  atualizar();
+}
+
+/* ---------- Cronómetro ---------- */
+var sw = {on: false, t0: 0, raf: 0};
+function swShow(ms) { var s = ms / 1000; $("#swT").firstChild.nodeValue = fmt(Math.floor(s * 10) / 10, 1); }
+function swTick() { swShow(performance.now() - sw.t0); sw.raf = requestAnimationFrame(swTick); }
+function swReset() {
+  cancelAnimationFrame(sw.raf); sw.on = false; swShow(0);
+  var go = $("#swGo"); go.textContent = "Iniciar"; go.className = "round go";
+  $("#swReset").disabled = true;
+}
+$("#swGo").addEventListener("click", function () {
+  var go = this;
+  if (!sw.on) {
+    sw.on = true; sw.t0 = performance.now(); swTick(); vib(15);
+    go.textContent = "Parar"; go.className = "round stop"; $("#swReset").disabled = true;
+  } else {
+    var ms = performance.now() - sw.t0; cancelAnimationFrame(sw.raf); sw.on = false; vib([10, 60, 10]);
+    swShow(ms);
+    var v = Math.round(ms / 100) / 10;
+    campo("tug_segundos").value = fmt(v, 1);
+    go.textContent = "Iniciar"; go.className = "round go"; $("#swReset").disabled = false;
+    atualizar(); guardarRascunho();
+  }
+});
+$("#swReset").addEventListener("click", function () { swReset(); campo("tug_segundos").value = ""; atualizar(); guardarRascunho(); });
+
+/* ---------- Interações ---------- */
+/* na dor, tocar de novo no valor escolhido limpa-o */
+var antes = null;
+F.addEventListener("pointerdown", function (e) {
+  var lab = e.target.closest("label"); var inp = lab && lab.querySelector('input[type="radio"]');
+  antes = inp && inp.checked ? inp : null;
+});
+F.addEventListener("click", function (e) {
+  var lab = e.target.closest("label"); if (!lab || !antes) return;
+  var inp = lab.querySelector('input[type="radio"]');
+  if (inp === antes && inp.name === "dor") { e.preventDefault(); inp.checked = false; antes = null; atualizar(); guardarRascunho(); }
+  antes = null;
+});
+F.addEventListener("input", function (e) {
+  var t = e.target;
+  if (t.classList.contains("num")) { var limpo = t.value.replace(/[^\d,.]/g, ""); if (limpo !== t.value) t.value = limpo; }
+  if (t.name === "ta_sist" && /^\d{3}$/.test(t.value)) campo("ta_diast").focus();
+  if (t.name === "tug_segundos" && !sw.on) { var tv = num("tug_segundos"); swShow(tv > 0 ? tv * 1000 : 0); $("#swReset").disabled = !(tv > 0); }
+  atualizar(); guardarRascunho();
+});
+F.addEventListener("change", function () { atualizar(); guardarRascunho(); });
+F.addEventListener("submit", function (e) { e.preventDefault(); });
+/* Enter avança para o campo seguinte, como no teclado do iOS */
+F.addEventListener("keydown", function (e) {
+  if (e.key !== "Enter" || e.target.tagName === "TEXTAREA") return;
+  e.preventDefault();
+  var els = $$("input:not([type=radio]):not([type=checkbox]):not([disabled]),textarea", F).filter(function (x) { return x.offsetParent !== null; });
+  var i = els.indexOf(e.target); if (i > -1 && els[i + 1]) els[i + 1].focus(); else e.target.blur();
+});
+$$(".tile").forEach(function (t) { t.addEventListener("click", function (e) { if (e.target === t || e.target.classList.contains("val") || e.target.classList.contains("tile-h")) { var i = t.querySelector("input.num"); if (i) i.focus(); } }); });
+$("#morseLimpar").addEventListener("click", function () { MORSE_ITENS.forEach(function (it) { $$('input[name="' + it[0] + '"]').forEach(function (x) { x.checked = false; }); }); atualizar(); guardarRascunho(); });
+campo("tug_nao_realizado").addEventListener("change", function () { if (this.checked) { swReset(); campo("tug_segundos").value = ""; } });
+
+/* navegação: ir para secção + secção ativa */
+$$(".step").forEach(function (b) { b.addEventListener("click", function () { document.getElementById(b.getAttribute("data-go")).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }); });
+if ("IntersectionObserver" in window) {
+  var vis = {};
+  var io = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { vis[en.target.id] = en.isIntersecting ? en.intersectionRect.height : 0; });
+    var best = null, bv = 0; Object.keys(vis).forEach(function (k) { if (vis[k] > bv) { bv = vis[k]; best = k; } });
+    if (!best) return;
+    $$(".step").forEach(function (s) { var on = s.getAttribute("data-go") === best; s.setAttribute("aria-current", on ? "true" : "false"); if (on && s.parentNode.scrollWidth > s.parentNode.clientWidth) s.parentNode.scrollTo({left: s.offsetLeft - 16, behavior: "smooth"}); });
+  }, {rootMargin: "-120px 0px -45% 0px", threshold: [0, .1, .25, .5, .75, 1]});
+  $$(".sec").forEach(function (s) { io.observe(s); });
+}
+
+/* ---------- Folhas ---------- */
+function abrir(d) { if (d.open) return; if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
+function fechar(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
+$$("dialog").forEach(function (d) {
+  d.addEventListener("click", function (e) {
+    if (e.target.hasAttribute("data-close")) fechar(d);
+    if (e.target === d) { var rc = d.getBoundingClientRect(); if (e.clientY < rc.top || e.clientY > rc.bottom || e.clientX < rc.left || e.clientX > rc.right) fechar(d); }
+  });
+});
+$$("[data-info]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var i = INFO[b.getAttribute("data-info")];
+    $("#infoTitulo").textContent = i.t;
+    $("#infoCorpo").innerHTML = i.h.map(function (x) { return "<h3>" + esc(x[0]) + "</h3><p>" + esc(x[1]) + "</p>"; }).join("") +
+      "<h3>Fontes</h3><ol>" + i.f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
+    abrir($("#dlgInfo"));
+  });
+});
+
+/* ---------- Toast ---------- */
+var toastT;
+function toast(msg, acao, fn) {
+  var t = $("#toast"), b = $("#toastB");
+  $("#toastT").textContent = msg; b.hidden = !acao;
+  if (acao) { b.textContent = acao; b.onclick = function () { t.classList.remove("show"); fn(); }; }
+  t.classList.add("show"); clearTimeout(toastT);
+  toastT = setTimeout(function () { t.classList.remove("show"); }, acao ? 6000 : 2800);
+}
+
+/* ---------- Rever ---------- */
+function linha(k, v, res) {
+  return '<div class="kv"><dt>' + esc(k) + "</dt><dd>" + (res && res.n ? '<span class="dot" data-n="' + res.n + '"></span>' : "") + "<span>" + v + "</span></dd></div>";
+}
+function rever() {
+  var e = validar();
+  $$(".invalid").forEach(limpaErro);
+  if (e.length) {
+    errosAtivos = true;
+    var first = null;
+    e.forEach(function (x) { var b = marcaErro(x.f, x.m); if (!first && b) first = b; });
+    atualizar();
+    vib([20, 40, 20]);
+    if (first) {
+      first.scrollIntoView({behavior: "smooth", block: "center"});
+      var i = first.querySelector("input:not([type=radio]),textarea") || first.querySelector("input");
+      if (i) setTimeout(function () { i.focus({preventScroll: true}); }, 350);
+    }
+    toast(e.length === 1 ? "Falta corrigir 1 campo" : "Falta corrigir " + e.length + " campos");
+    return;
+  }
+  var reg = construirRegisto(), ev = estadoVitais(), al = alertas(), m = morseEstado();
+  var h = '<div class="rv-who"><b>' + esc(reg.utente_nome) + "</b><span>" + (reg.idade != null ? reg.idade + " anos · " : "") + esc(dataPT(reg.avaliado_em)) + " · " + esc(reg.profissional) + "</span></div>";
+  if (al.length) h += '<div class="alerts" role="note"><b>' + (al.length === 1 ? "1 valor a sinalizar" : al.length + " valores a sinalizar") + "</b><ul>" + al.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+  var v = "";
+  if (reg.ta_sist !== null) v += linha("Tensão arterial", "<b>" + reg.ta_sist + "/" + reg.ta_diast + "</b> mmHg", ev.ta);
+  if (reg.fc !== null) v += linha("Freq. cardíaca", "<b>" + reg.fc + "</b> bpm", ev.fc);
+  if (reg.fr !== null) v += linha("Freq. respiratória", "<b>" + reg.fr + "</b> cpm", ev.fr);
+  if (reg.spo2 !== null) v += linha("SpO₂", "<b>" + reg.spo2 + "</b> %" + (reg.o2_suplementar === "Sim" ? " · O₂" + (reg.o2_lmin ? " " + fmt(reg.o2_lmin, 1) + " L/min" : "") : ""), ev.spo2);
+  if (reg.temperatura !== null) v += linha("Temperatura", "<b>" + fmt(reg.temperatura, 1) + "</b> °C", ev.temperatura);
+  if (reg.dor !== null) v += linha("Dor", "<b>" + reg.dor + "</b>/10", ev.dor);
+  if (v) h += '<div class="sub-h"><h3>Sinais vitais</h3></div><div class="card"><dl>' + v + "</dl></div>";
+  if (reg.glicemia !== null) h += '<div class="sub-h"><h3>Glicemia</h3></div><div class="card"><dl>' +
+    linha(reg.glicemia_momento, "<b>" + reg.glicemia + "</b> mg/dL", glicClass(reg.glicemia, reg.glicemia_momento, reg.glicemia_perfil)) +
+    linha("Perfil", esc(reg.glicemia_perfil)) + "</dl></div>";
+  var q = "";
+  if (m.resp === 6) q += linha("Morse", "<b>" + m.tot + "</b> · " + esc(m.c.t.replace(" de queda", "")), m.c);
+  if (reg.tug_nao_realizado === "Sim") q += linha("TUG", "Não realizado · " + esc(reg.tug_motivo.toLowerCase()));
+  else if (reg.tug_segundos !== null) q += linha("TUG", "<b>" + fmt(reg.tug_segundos, 1) + "</b> s" + (reg.tug_auxiliar && reg.tug_auxiliar !== "Nenhum" ? " · " + esc(reg.tug_auxiliar.toLowerCase()) : ""), CL.tug(reg.tug_segundos));
+  if (q) h += '<div class="sub-h"><h3>Risco de queda</h3></div><div class="card"><dl>' + q + "</dl></div>";
+  if (reg.observacoes) h += '<div class="sub-h"><h3>Notas</h3></div><div class="card"><p style="margin:0;padding:12px 16px;font-size:16px;white-space:pre-wrap">' + esc(reg.observacoes) + "</p></div>";
+  var cfg = sGet("l", K.cfg, {});
+  h += '<div class="sheet-actions"><button class="btn primary block" type="button" id="rvEnviar">' + (cfg.url && cfg.token ? "Enviar registo" : "Guardar e ligar à folha") + '</button><button class="btn secondary block" type="button" data-close>Continuar a editar</button></div>';
+  $("#rvCorpo").innerHTML = h;
+  $("#rvEnviar").addEventListener("click", function () { submeter(reg, this); });
+  abrir($("#dlgRever"));
+}
+$("#btnRever").addEventListener("click", rever);
+
+/* ---------- Envio e fila ---------- */
+function fila() { return sGet("l", K.fila, []); }
+function setFila(a) { sSet("l", K.fila, a); mostrarFila(); }
+function mostrarFila() {
+  var n = fila().length;
+  $("#btnFila").hidden = n === 0; $("#filaN").textContent = n;
+  $("#btnFila").setAttribute("aria-label", n + (n === 1 ? " registo por enviar" : " registos por enviar"));
+  $("#cfgFilaN").textContent = n;
+  var cfg = sGet("l", K.cfg, {}); $("#banner").hidden = !!(cfg.url && cfg.token);
+}
+function postar(corpo, cfg) {
+  var ctl = "AbortController" in window ? new AbortController() : null;
+  var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+  return fetch(cfg.url, {method: "POST", body: JSON.stringify(corpo), headers: {"Content-Type": "text/plain;charset=utf-8"}, redirect: "follow", signal: ctl ? ctl.signal : undefined})
+    .then(function (res) { clearTimeout(to); return res.json(); })
+    .then(function (j) { if (!j || !j.ok) { var er = new Error((j && j.erro) || "resposta_invalida"); er.servidor = true; throw er; } return j; },
+          function (err) { clearTimeout(to); throw err; });
+}
+var aEnviar = false;
+function enviarFila() {
+  var cfg = sGet("l", K.cfg, {});
+  if (aEnviar || !cfg.url || !cfg.token || !fila().length) return Promise.resolve({enviados: 0, falha: null});
+  aEnviar = true; var enviados = 0;
+  function proximo() {
+    var f = fila(); if (!f.length) return Promise.resolve();
+    var reg = f[0];
+    return postar({token: cfg.token, acao: "registar", registo: reg}, cfg).then(function () {
+      setFila(fila().filter(function (x) { return x.id !== reg.id; })); enviados++; return proximo();
+    });
+  }
+  return proximo().then(function () { aEnviar = false; return {enviados: enviados, falha: null}; },
+                        function (err) { aEnviar = false; return {enviados: enviados, falha: err}; });
+}
+var MSG_ERRO = {
+  nao_autorizado: "O código de acesso não foi aceite. Confirma-o nas definições.",
+  dados_invalidos: "A folha recusou o registo por ter dados inválidos.",
+  resposta_invalida: "A folha respondeu de forma inesperada. Confirma o endereço."
+};
+function submeter(reg, btn) {
+  /* o registo entra primeiro na fila: nunca se perde, mesmo que a página feche a meio */
+  var f = fila(); f.push(reg); setFila(f);
+  var cfg = sGet("l", K.cfg, {});
+  if (!cfg.prof && reg.profissional) { cfg.prof = reg.profissional; sSet("l", K.cfg, cfg); }
+  if (!cfg.url || !cfg.token) { mostrarResultado("semcfg"); return; }
+  btn.setAttribute("aria-busy", "true"); btn.innerHTML = '<span class="spin" aria-hidden="true"></span>A enviar…';
+  enviarFila().then(function (res) {
+    var ainda = fila().some(function (x) { return x.id === reg.id; });
+    if (!ainda) mostrarResultado("ok");
+    else mostrarResultado(res.falha && res.falha.servidor ? "erro" : "offline", res.falha);
+  });
+}
+function mostrarResultado(tipo, err) {
+  var hora = new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
+  var ok = tipo === "ok";
+  var ic = ok ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="draw" d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+              : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 .5 7.97"/><path d="M12 11v4M12 18h.01"/></svg>';
+  var t = {ok: ["Registo enviado", "Ficou na folha às " + hora + "."],
+           offline: ["Guardado neste telemóvel", "Sem ligação à folha neste momento. Segue sozinho quando a rede voltar."],
+           erro: ["Guardado, mas não enviado", (err && MSG_ERRO[err.message]) || "A folha recusou o registo."],
+           semcfg: ["Guardado neste telemóvel", "Liga o formulário à folha nas definições e o registo segue logo a seguir."]}[tipo];
+  $("#rvTitulo").textContent = ok ? "Feito" : "Pendente"; $("#rvFechar").textContent = "Fechar";
+  $("#rvCorpo").innerHTML = '<div class="done"><div class="badge' + (ok ? "" : " warn") + '">' + ic + "</div><h3>" + t[0] + "</h3><p>" + esc(t[1]) + "</p></div>" +
+    '<div class="sheet-actions"><button class="btn primary block" type="button" id="rvNovo">Novo registo</button>' +
+    (tipo === "semcfg" || tipo === "erro" ? '<button class="btn secondary block" type="button" id="rvCfg">Abrir definições</button>' : "") + "</div>";
+  vib(ok ? 20 : [20, 50, 20]);
+  limparForm();
+  $("#rvNovo").addEventListener("click", function () { fechar($("#dlgRever")); window.scrollTo({top: 0, behavior: "smooth"}); setTimeout(function () { campo("utente_nome").focus({preventScroll: true}); }, 300); });
+  var c = $("#rvCfg"); if (c) c.addEventListener("click", function () { fechar($("#dlgRever")); abrirCfg(); });
+}
+$("#dlgRever").addEventListener("close", function () { $("#rvTitulo").textContent = "Rever registo"; $("#rvFechar").textContent = "Editar"; });
+
+/* ---------- Definições ---------- */
+function abrirCfg() {
+  var c = sGet("l", K.cfg, {});
+  $("#cfg_url").value = c.url || ""; $("#cfg_token").value = c.token || ""; $("#cfg_prof").value = c.prof || "";
+  $("#cfgMsg").textContent = "Ficam guardados só neste dispositivo."; $("#cfgMsg").style.color = "";
+  mostrarFila(); abrir($("#dlgCfg"));
+}
+$("#btnCfg").addEventListener("click", abrirCfg);
+$("#btnFila").addEventListener("click", abrirCfg);
+$$('[data-open="cfg"]').forEach(function (b) { b.addEventListener("click", abrirCfg); });
+$("#verToken").addEventListener("click", function () { var i = $("#cfg_token"); var v = i.type === "password"; i.type = v ? "text" : "password"; this.textContent = v ? "Ocultar" : "Mostrar"; });
+function lerCfg() {
+  var url = $("#cfg_url").value.trim(), token = $("#cfg_token").value.trim(), prof = $("#cfg_prof").value.trim();
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return {erro: "O endereço tem de ser o da app da Web do Apps Script, terminado em /exec."};
+  return {url: url, token: token, prof: prof};
+}
+function cfgMsg(t, mau) { var m = $("#cfgMsg"); m.textContent = t; m.style.color = mau ? "var(--alert-text)" : "var(--brand-text)"; }
+$("#cfgGuardar").addEventListener("click", function () {
+  var c = lerCfg(); if (c.erro) { cfgMsg(c.erro, true); return; }
+  sSet("l", K.cfg, c);
+  if (!txt("profissional") && c.prof) campo("profissional").value = c.prof;
+  mostrarFila(); atualizar(); fechar($("#dlgCfg"));
+  toast("Definições guardadas");
+  enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); });
+});
+$("#cfgTestar").addEventListener("click", function () {
+  var c = lerCfg(), b = this; if (c.erro) { cfgMsg(c.erro, true); return; }
+  if (!c.url || !c.token) { cfgMsg("Preenche o endereço e o código de acesso.", true); return; }
+  b.setAttribute("aria-busy", "true"); b.innerHTML = '<span class="spin" aria-hidden="true"></span>A testar';
+  postar({token: c.token, acao: "ping"}, c).then(function (j) { cfgMsg("Ligação confirmada · folha «" + (j.folha || "Registos") + "» com " + (j.registos || 0) + " registos."); },
+    function (e) { cfgMsg(e.servidor ? (MSG_ERRO[e.message] || "Erro da folha: " + e.message) : "Sem resposta. Confirma o endereço e a rede.", true); })
+    .then(function () { b.removeAttribute("aria-busy"); b.textContent = "Testar"; });
+});
+$("#filaEnviar").addEventListener("click", function () {
+  if (!fila().length) { toast("Não há registos por enviar"); return; }
+  enviarFila().then(function (r) { toast(r.falha ? "Não foi possível enviar: " + (r.falha.servidor ? (MSG_ERRO[r.falha.message] || r.falha.message) : "sem ligação") : (r.enviados === 1 ? "1 registo enviado" : r.enviados + " registos enviados")); });
+});
+$("#filaCsv").addEventListener("click", function () {
+  var f = fila(); if (!f.length) { toast("Não há registos por enviar"); return; }
+  var cols = []; f.forEach(function (o) { Object.keys(o).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); }); });
+  function cel(v) { if (v == null) return ""; var s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  var csv = "﻿" + cols.join(";") + "\r\n" + f.map(function (o) { return cols.map(function (k) { return cel(o[k]); }).join(";"); }).join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+  a.download = "hc-sinais-vitais-pendentes-" + agoraLocal().replace(/[-:T]/g, "").slice(0, 12) + ".csv";
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+$("#filaApagar").addEventListener("click", function () {
+  var n = fila().length; if (!n) { toast("Não há registos por enviar"); return; }
+  if (confirm("Apagar " + n + (n === 1 ? " registo que ainda não foi enviado" : " registos que ainda não foram enviados") + "? Não há forma de os recuperar.")) { setFila([]); toast("Registos pendentes apagados"); }
+});
+$("#cfgEsquecer").addEventListener("click", function () {
+  var n = fila().length;
+  if (!confirm("Esquecer o endereço, o código de acesso e o teu nome neste dispositivo?" + (n ? " Os " + n + " registos por enviar ficam guardados." : ""))) return;
+  sSet("l", K.cfg, null); abrirCfg(); toast("Dispositivo esquecido");
+});
+
+/* ---------- Arranque ---------- */
+(function arranque() {
+  var r0 = sGet("s", K.rasc, null);
+  limparForm();
+  if (r0 && temConteudo(r0)) {
+    aplicar(r0); sSet("s", K.rasc, r0); atualizar();
+    toast("Rascunho recuperado", "Descartar", function () { limparForm(); toast("Rascunho descartado"); });
+  }
+  mostrarFila();
+  enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); });
+  window.addEventListener("online", function () { enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); }); });
+  setInterval(function () { if (fila().length && navigator.onLine !== false) enviarFila(); }, 60000);
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
+</script>
+</body>
+</html>

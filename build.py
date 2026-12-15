@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Constrói o site hc-dom: cada página sai como ficheiro HTML único e autossuficiente.
 
-Páginas: índice, eval-hc-patient/, barthel/, morse/, braden/, esc-zarit/. As escalas vêm de src/shared/escalas.js.
+Páginas: índice, eval-hc-patient/, barthel/, morse/, braden/, esc-zarit/, sinais-vitais/. As escalas vêm de src/shared/escalas.js.
 
 Embebe scripts, logótipo e fontes (assets/) para que o site funcione igual no GitHub Pages,
 offline ou enviado por email — sem nenhum pedido de rede. Sem dependências: só biblioteca padrão.
+
+Exceção: sinais-vitais/ envia registos para um Google Apps Script (só depois de configurado com o
+código de acesso) e leva service worker, manifest e ícones para abrir sem rede no telemóvel.
 
 Uso:  python3 build.py
 """
@@ -22,7 +25,13 @@ EMBEBER = {
     "{{FONT_LATO_400}}": (ASSETS / "fonts" / "lato-400.woff2", "font/woff2"),
     "{{FONT_LATO_700}}": (ASSETS / "fonts" / "lato-700.woff2", "font/woff2"),
     "{{FONT_MONTSERRAT}}": (ASSETS / "fonts" / "montserrat-var.woff2", "font/woff2"),
+    # Recortados (sem margem transparente) para a barra de topo do registo de sinais vitais
+    "{{LOGO_RECORTADO}}": (ASSETS / "hc-logo-recortado.png", "image/png"),
+    "{{LOGO_NEGATIVO_RECORTADO}}": (ASSETS / "hc-logo-negativo-recortado.png", "image/png"),
 }
+
+SV = SRC / "sinais-vitais"
+VERSAO_SV = "1.0.0"  # subir a cada alteração: muda o nome da cache do service worker
 
 ESCALAS_JS = SRC / "shared" / "escalas.js"
 
@@ -98,6 +107,12 @@ PAGINAS = [
         textos={},
         saida=RAIZ / "esc-zarit" / "index.html",
     ),
+    dict(
+        template=SV / "sv.src.html",
+        scripts={"{{ESCALAS_JS}}": ESCALAS_JS},
+        textos={"{{VERSAO}}": VERSAO_SV},
+        saida=RAIZ / "sinais-vitais" / "index.html",
+    ),
 ]
 
 
@@ -127,8 +142,21 @@ def construir(template: pathlib.Path, scripts: dict, textos: dict, saida: pathli
     return True
 
 
+def extras_sinais_vitais() -> bool:
+    """Service worker (com a versão no nome da cache), manifest e ícones da app instalável."""
+    destino = RAIZ / "sinais-vitais"
+    (destino / "icons").mkdir(parents=True, exist_ok=True)
+    sw = (SV / "sw.src.js").read_text(encoding="utf-8").replace("{{VERSAO}}", VERSAO_SV)
+    (destino / "sw.js").write_text(sw, encoding="utf-8")
+    (destino / "manifest.webmanifest").write_bytes((SV / "manifest.webmanifest").read_bytes())
+    for icone in (SV / "icons").glob("*.png"):
+        (destino / "icons" / icone.name).write_bytes(icone.read_bytes())
+    print(f"sinais-vitais/ · sw.js, manifest e ícones (v{VERSAO_SV})")
+    return True
+
+
 def main() -> int:
-    ok = all([construir(**p) for p in PAGINAS])
+    ok = all([construir(**p) for p in PAGINAS]) and extras_sinais_vitais()
     return 0 if ok else 1
 
 

@@ -2,6 +2,8 @@
 
 Ferramentas estáticas de cuidados domiciliários da HC, publicadas no GitHub Pages. Cada página é
 um ficheiro HTML único: não recolhe, não envia e não guarda dados fora do browser de quem preenche.
+**Exceção deliberada:** o registo de sinais vitais (`sinais-vitais/`) envia para uma Google Sheet
+através de um Apps Script, e só depois de o dispositivo ser configurado com o código de acesso.
 
 | Página | Caminho |
 |---|---|
@@ -10,6 +12,8 @@ um ficheiro HTML único: não recolhe, não envia e não guarda dados fora do br
 | Índice de Barthel (isolado) | `/barthel/` → `barthel/index.html` |
 | Escala de Morse (isolada) | `/morse/` → `morse/index.html` |
 | Escala de Braden (isolada) | `/braden/` → `braden/index.html` |
+| Escala de Sobrecarga do Cuidador (Zarit) | `/esc-zarit/` → `esc-zarit/index.html` |
+| Registo de sinais vitais, glicemia e risco de queda | `/sinais-vitais/` → `sinais-vitais/index.html` |
 
 ## Estrutura
 
@@ -115,3 +119,64 @@ Testado em Chromium headless com dados fictícios: 7 páginas A4, sem erros de J
 
 Pages servido a partir da branch `gh-pages`, pasta raiz. O `.nojekyll` garante que os ficheiros
 são servidos tal como estão.
+
+# Registo de sinais vitais, glicemia e risco de queda
+
+Formulário mobile-first (`/sinais-vitais/`) para registar numa visita: tensão arterial, FC, FR, SpO₂
+(com O₂ suplementar e débito), temperatura, dor 0–10, glicemia capilar com **momento** (jejum,
+pós-prandial, ocasional) e **perfil** (sem diabetes, diabético, sob ADO, sob insulinoterapia),
+Escala de Morse (de `src/shared/escalas.js`) e *Timed Up and Go* com cronómetro. Identifica o
+utente por nome e data de nascimento.
+
+Cada valor leva uma leitura de apoio: os sinais vitais pelos parâmetros do NEWS2, a glicemia pelos
+alvos da ADA (com hipoglicemia < 70 e < 54 em qualquer perfil) e o TUG pelo corte de 12 s do STEADI.
+As fontes estão na própria página. A leitura apoia o juízo clínico, não o substitui.
+
+| Ficheiro | O que é |
+|---|---|
+| `src/sinais-vitais/sv.src.html` | Página (estrutura, estilo e lógica) |
+| `src/sinais-vitais/sw.src.js`, `manifest.webmanifest`, `icons/` | App instalável que abre sem rede |
+| `src/sinais-vitais/apps-script/Code.gs` | Recetor em Google Apps Script |
+| `testes/sinais-vitais-qa.mjs` | QA em Chromium headless (fluxo completo, fila sem rede, token errado, modo escuro) |
+
+O `build.py` gera `sinais-vitais/index.html` e copia service worker, manifest e ícones.
+**Subir `VERSAO_SV`** em cada alteração, para os telemóveis trocarem a cache.
+
+```
+python3 build.py && node testes/sinais-vitais-qa.mjs
+```
+
+## Instalar o recetor (uma vez)
+
+1. Numa conta Google com acesso restrito, criar uma **Google Sheet nova**. Não a partilhar para
+   além de quem tem de ver os registos.
+2. Na folha: **Extensões → Apps Script**. Colar `src/sinais-vitais/apps-script/Code.gs` em
+   `Code.gs`. Em ⚙️ Definições do projeto, fuso horário `Europe/Lisbon`.
+3. Executar a função **`configurar`** e autorizar. Aparece o **código de acesso** (também no
+   registo de execução) e é criada a folha `Registos`, com cabeçalho.
+4. **Implementar → Nova implementação → App da Web.** Executar como **Eu**; quem tem acesso
+   **Qualquer pessoa**. Copiar o URL terminado em `/exec`.
+5. No telemóvel: abrir `/sinais-vitais/`, **Definições** (canto superior direito), colar o URL e o
+   código, escrever o nome do profissional, **Testar** e **Guardar**. Para instalar: Safari →
+   Partilhar → Adicionar ao ecrã principal.
+
+Trocar o código de acesso: executar `novoCodigoDeAcesso` e atualizar os telemóveis autorizados.
+Depois de mudar o `Code.gs`: **Gerir implementações → Editar → Nova versão** (mantém o URL).
+
+## Como se comporta sem rede
+
+O registo entra primeiro numa fila local e só sai dela depois de a folha confirmar a receção. Sem
+rede, segue sozinho quando a ligação voltar, ou quando o formulário se reabrir. Cada registo tem um
+ID e a folha ignora duplicados. Se a folha não estiver disponível, **Definições → Descarregar em
+CSV** exporta os pendentes (separador `;`).
+
+## Privacidade (RGPD)
+
+- Nome e data de nascimento tornam os registos **dados de saúde identificáveis**. A Sheet deve
+  ficar numa conta da organização, com acesso nominal e mínimo, e com prazo de conservação definido.
+- O endpoint do Apps Script é público por necessidade, mas nada entra sem o código de acesso, e não
+  devolve dados (só confirma a receção). O servidor valida os limites dos valores e neutraliza
+  fórmulas (`=`, `+`, `-`, `@`).
+- No telemóvel, os registos ficam guardados só enquanto não são enviados. O rascunho vive só na
+  aba aberta (`sessionStorage`). A CSP da página só permite ligações a `script.google.com`.
+- O código de acesso nunca está no HTML publicado: cada dispositivo guarda o seu.
