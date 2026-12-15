@@ -18,8 +18,12 @@ const srv = http.createServer((q, r) => {
   const f = path.join(RAIZ, p);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "Content-Type": tipos[path.extname(f)] || "application/octet-stream" });
-  // ?fabrica=1 simula uma página gerada com ligacao.json preenchido
-  if (/[?&]fabrica=1/.test(q.url) && f.endsWith(".html")) return r.end(fs.readFileSync(f, "utf-8").replace(/var LIGACAO = \{[^;]*\};/, 'var LIGACAO = {"url": "https://script.google.com/macros/s/AKfycbFABRICA/exec", "token": "tokenDeFabrica1234567890"};'));
+  // A ligação embebida no build é sempre substituída: vazia por omissão, fictícia com ?fabrica=1.
+  // O QA nunca usa a ligação real (e o fetch está simulado).
+  if (f.endsWith(".html")) {
+    const lig = /[?&]fabrica=1/.test(q.url) ? '{"url": "https://script.google.com/macros/s/AKfycbFABRICA/exec", "token": "tokenDeFabrica1234567890"}' : '{"url": "", "token": ""}';
+    return r.end(fs.readFileSync(f, "utf-8").replace(/var LIGACAO = \{[^;]*\};/, "var LIGACAO = " + lig + ";"));
+  }
   fs.createReadStream(f).pipe(r);
 }).listen(0);
 const PORTA = srv.address().port;
