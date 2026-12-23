@@ -12,13 +12,14 @@
  *
  * Segurança: o endpoint é público por necessidade (o formulário não faz login Google). O código de
  * acesso vai embebido no formulário (ligado de fábrica), por isso trava escrita casual, não um
- * atacante: por isso há validação de valores, limite de envios e nenhum dado devolvido. Se aparecerem
+ * atacante: por isso há validação de valores, limite de envios e nenhum registo devolvido (só os nomes da folha «Locais»). Se aparecerem
  * linhas estranhas: novoCodigoDeAcesso(), atualizar ligacao.json no hc-dom e voltar a gerar a página.
  * A folha não deve ser partilhada para além de quem precisa de ver os registos.
  */
 
-var VERSAO = '1.1.0';
+var VERSAO = '1.3.0';
 var NOME_FOLHA = 'Registos';
+var NOME_LOCAIS = 'Locais'; // projeto | local: a lista que os telemóveis mostram. Só nomes de sítios, nunca de pessoas.
 
 /* O formulário vem ligado de fábrica, por isso o código de acesso está no HTML público. Estes
    limites travam quem o use para encher a folha; ajustar se a equipa crescer. */
@@ -68,8 +69,14 @@ var COLUNAS = [
   ['alertas', 'A sinalizar', 't'],
   ['observacoes', 'Observações', 't'],
   ['versao_form', 'Versão do formulário', 't'],
-  ['id', 'ID do registo', 't']
+  ['id', 'ID do registo', 't'],
+  /* Colunas novas entram sempre no fim, para não desalinhar os registos antigos. */
+  ['projeto', 'Projeto', 't'],
+  ['local', 'Local', 't'],
+  ['utente_ref', 'Referência do utente', 't']
 ];
+
+var COLUNAS_LOCAIS = [['projeto', 'Projeto', 't'], ['local', 'Local', 't']];
 
 /* Limites de plausibilidade, iguais aos do formulário. */
 var LIMITES = {
@@ -80,22 +87,14 @@ var LIMITES = {
 
 /* ---------------------------------------------------------------- instalação */
 
-/** Executar uma vez, a partir do editor. Cria a folha, o cabeçalho e o código de acesso. */
+/** Executar uma vez, a partir do editor, e outra vez quando o Code.gs trouxer colunas ou folhas novas.
+    Cria o que faltar; não apaga registos nem troca o código de acesso. */
 function configurar() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('Abre o Apps Script a partir da folha (Extensões > Apps Script).');
   ss.setSpreadsheetTimeZone('Europe/Lisbon');
-  var sh = ss.getSheetByName(NOME_FOLHA) || ss.insertSheet(NOME_FOLHA, 0);
-  var cab = COLUNAS.map(function (c) { return c[1]; });
-  sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold').setBackground('#e5f6f4').setFontColor('#0e5b6b').setWrap(true);
-  sh.setFrozenRows(1);
-  sh.setFrozenColumns(4);
-  COLUNAS.forEach(function (c, i) {
-    var col = sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1);
-    if (c[2] === 's' || c[2] === 'dh') col.setNumberFormat('dd/mm/yyyy hh:mm');
-    else if (c[2] === 'd') col.setNumberFormat('dd/mm/yyyy');
-    else if (c[2] === 't') col.setNumberFormat('@');
-  });
+  prepararFolha_(ss, NOME_FOLHA, COLUNAS, 4);
+  prepararFolha_(ss, NOME_LOCAIS, COLUNAS_LOCAIS, 0);
   var props = PropertiesService.getScriptProperties();
   props.setProperty('FOLHA_ID', ss.getId());
   var token = props.getProperty('TOKEN');
@@ -103,6 +102,23 @@ function configurar() {
   Logger.log('Folha pronta: %s · código de acesso: %s', NOME_FOLHA, token);
   try { SpreadsheetApp.getUi().alert('Folha pronta', 'Código de acesso para o formulário:\n\n' + token + '\n\nGuarda-o num sítio seguro e partilha-o só com quem regista.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* sem interface: fica no registo de execução */ }
   return token;
+}
+
+/** Cria a folha se faltar, garante as colunas e reescreve só a linha do cabeçalho. */
+function prepararFolha_(ss, nome, colunas, fixas) {
+  var sh = ss.getSheetByName(nome) || ss.insertSheet(nome, ss.getSheets().length);
+  if (sh.getMaxColumns() < colunas.length) sh.insertColumnsAfter(sh.getMaxColumns(), colunas.length - sh.getMaxColumns());
+  var cab = colunas.map(function (c) { return c[1]; });
+  sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold').setBackground('#e5f6f4').setFontColor('#0e5b6b').setWrap(true);
+  sh.setFrozenRows(1);
+  if (fixas) sh.setFrozenColumns(fixas);
+  colunas.forEach(function (c, i) {
+    var col = sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1);
+    if (c[2] === 's' || c[2] === 'dh') col.setNumberFormat('dd/mm/yyyy hh:mm');
+    else if (c[2] === 'd') col.setNumberFormat('dd/mm/yyyy');
+    else if (c[2] === 't') col.setNumberFormat('@');
+  });
+  return sh;
 }
 
 /** Gera um código novo (os telemóveis com o código antigo deixam de conseguir enviar). */
@@ -132,6 +148,7 @@ function doPost(e) {
 
     var sh = folha_();
     if (corpo.acao === 'ping') return json_({ ok: true, folha: NOME_FOLHA, registos: Math.max(0, sh.getLastRow() - 1), versao: VERSAO });
+    if (corpo.acao === 'locais') return json_({ ok: true, locais: locais_() });
     if (corpo.acao !== 'registar') return json_({ ok: false, erro: 'acao_desconhecida' });
 
     var r = corpo.registo || {};
@@ -156,12 +173,24 @@ function doPost(e) {
 
 /* ---------------------------------------------------------------- auxiliares */
 
-function folha_() {
+function livro_() {
   var id = PropertiesService.getScriptProperties().getProperty('FOLHA_ID');
-  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(NOME_FOLHA);
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function folha_() {
+  var sh = livro_().getSheetByName(NOME_FOLHA);
   if (!sh) throw new Error('Folha em falta: corre configurar()');
   return sh;
+}
+
+/** Projetos e locais escritos à mão na folha «Locais». É a única leitura que o endpoint devolve. */
+function locais_() {
+  var sh = livro_().getSheetByName(NOME_LOCAIS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, 200), 2).getValues()
+    .map(function (l) { return [String(l[0]).trim().slice(0, 60), String(l[1]).trim().slice(0, 80)]; })
+    .filter(function (l) { return l[0] && l[1]; });
 }
 
 /** Conta envios por minuto e por janela de 6 h (máximo do CacheService). */
@@ -185,6 +214,10 @@ function validar_(r) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.utente_data_nasc || '')) return 'utente_data_nasc';
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r.avaliado_em || '')) return 'avaliado_em';
   if (typeof r.profissional !== 'string' || !r.profissional.trim() || r.profissional.length > 80) return 'profissional';
+  /* Opcionais aqui: um telemóvel com a página antiga em cache ainda não os envia. */
+  if (r.projeto != null && (typeof r.projeto !== 'string' || r.projeto.length > 60)) return 'projeto';
+  if (r.local != null && (typeof r.local !== 'string' || r.local.length > 80)) return 'local';
+  if (r.utente_ref != null && !/^(U-[0-9A-Z]{4,14})?$/.test(r.utente_ref)) return 'utente_ref';
   for (var k in LIMITES) {
     var v = r[k];
     if (v === null || v === undefined || v === '') continue;
@@ -207,10 +240,15 @@ function celula_(col, v) {
   return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; // impede injeção de fórmulas
 }
 
+function indice_(colunas, chave) {
+  for (var i = 0; i < colunas.length; i++) if (colunas[i][0] === chave) return i + 1;
+  throw new Error('Coluna em falta: ' + chave);
+}
+
 function existe_(sh, id) {
   var n = sh.getLastRow();
   if (n < 2) return false;
-  var col = COLUNAS.length; // ID na última coluna
+  var col = indice_(COLUNAS, 'id');
   return !!sh.getRange(2, col, n - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
 }
 

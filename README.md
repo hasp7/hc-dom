@@ -134,19 +134,28 @@ intensa) e do TUG (corte de 12 s do STEADI), a categoria da Morse, a hipoglicemi
 em qualquer perfil), porque pede ação na hora, e o aviso de valor impossível. Na folha, as colunas
 «· leitura» que deixaram de se usar mantêm-se, vazias, para não desalinhar os registos antigos.
 
+**Local lembrado (v1.3.0).** Escolhe-se projeto e local uma vez e ficam lembrados. O telemóvel guarda a
+lista de utentes que registou nesse local, separa os que faltam hoje, sugere o próximo e mostra o valor
+anterior. A lista fica só no telemóvel (`localStorage`), cada utente sai ao fim de 30 dias sem registos e
+apaga-se em Definições. Os locais comuns a todos escrevem-se na folha **Locais** (projeto | local): são a
+única coisa que o recetor devolve, por isso só levam nomes de sítios. Na folha «Registos» entram três
+colunas, no fim: projeto, local e referência do utente. A referência é calculada do nome e da data de
+nascimento: junta registos da mesma pessoa, mas não anonimiza e muda se o nome for escrito de outra forma.
+
 | Ficheiro | O que é |
 |---|---|
 | `src/sinais-vitais/sv.src.html` | Página (estrutura, estilo e lógica) |
 | `src/sinais-vitais/ligacao.json` | **Ligação de fábrica**: URL `/exec` do Apps Script e código de acesso, embebidos no build |
 | `src/sinais-vitais/sw.src.js`, `manifest.webmanifest`, `icons/` | App instalável que abre sem rede |
 | `src/sinais-vitais/apps-script/Code.gs` | Recetor em Google Apps Script |
+| `testes/apps-script-teste.mjs` | Corre o `Code.gs` fora da Google, com uma folha simulada |
 | `testes/sinais-vitais-qa.mjs` | QA em Chromium headless (fluxo completo, fila sem rede, token errado, modo escuro) |
 
 O `build.py` gera `sinais-vitais/index.html` e copia service worker, manifest e ícones.
 **Subir `VERSAO_SV`** em cada alteração, para os telemóveis trocarem a cache.
 
 ```
-python3 build.py && node testes/sinais-vitais-qa.mjs
+python3 build.py && node testes/apps-script-teste.mjs && node testes/sinais-vitais-qa.mjs
 ```
 
 ## Instalar o recetor (uma vez)
@@ -169,7 +178,9 @@ fábrica, as Definições deixam alterar a ligação num dispositivo (botão «A
 
 Trocar o código de acesso: executar `novoCodigoDeAcesso`, atualizar o `ligacao.json`, voltar a
 gerar e publicar. Depois de mudar o `Code.gs`: **Gerir implementações → Editar → Nova versão**
-(mantém o URL).
+(mantém o URL). Se a versão trouxer colunas ou folhas novas, correr antes `configurar` outra vez: não apaga
+registos nem troca o código. **Atualizar sempre o recetor antes de publicar a página**; ao contrário, os
+campos novos perdem-se em silêncio.
 
 ## Como se comporta sem rede
 
@@ -182,10 +193,12 @@ CSV** exporta os pendentes (separador `;`).
 
 - Nome e data de nascimento tornam os registos **dados de saúde identificáveis**. A Sheet deve
   ficar numa conta da organização, com acesso nominal e mínimo, e com prazo de conservação definido.
-- O endpoint do Apps Script é público por necessidade e **não devolve dados** (só confirma a
-  receção). Com a ligação de fábrica, o código de acesso está visível no HTML publicado: trava
+- O endpoint do Apps Script é público por necessidade e **não devolve registos** (só confirma a
+  receção e dá os nomes da folha «Locais»). Com a ligação de fábrica, o código de acesso está visível no HTML publicado: trava
   escrita casual, não quem o procure. Por isso o servidor valida os limites dos valores, neutraliza
   fórmulas (`=`, `+`, `-`, `@`) e limita os envios (20 por minuto, 400 por 6 h, ajustáveis no
   `Code.gs`). Se aparecerem linhas estranhas na folha, trocar o código.
-- No telemóvel, os registos ficam guardados só enquanto não são enviados. O rascunho vive só na
+- No telemóvel ficam a lista de utentes do local e o último valor de cada um, até 30 dias sem registos:
+  são dados de saúde, por isso o telemóvel tem de ter bloqueio e não se partilha. Os registos completos ficam só
+  enquanto não são enviados. O rascunho vive só na
   aba aberta (`sessionStorage`). A CSP da página só permite ligações a `script.google.com`.
