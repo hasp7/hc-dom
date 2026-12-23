@@ -450,17 +450,17 @@ dl{margin:0}
         <div class="st" data-st="dor" aria-live="polite"><span class="dot"></span><span>Por avaliar · toca de novo para limpar</span></div>
       </div>
     </div>
-    <p class="foot">A cor sinaliza valores fora do intervalo habitual num adulto, com base nos parâmetros do NEWS2. É apoio à leitura e não substitui o juízo clínico.</p>
+    <p class="foot">A tensão, a frequência cardíaca e respiratória, a SpO₂ e a temperatura registam-se sem interpretação. O formulário só avisa se um valor for impossível.</p>
   </section>
 
   <!-- ============ GLICEMIA ============ -->
   <section class="sec" id="s-glic" aria-labelledby="h-glic">
     <div class="sec-h"><h2 id="h-glic">Glicemia capilar</h2>
-      <button class="link" type="button" data-info="glic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Alvos</button>
+      <button class="link" type="button" data-info="glic" aria-label="Sobre a glicemia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Sobre</button>
     </div>
     <div class="tiles">
       <div class="tile wide" data-f="glicemia" data-k="glicemia">
-        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>Glicemia<span class="tile-x" id="glicAlvo"></span></div>
+        <div class="tile-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>Glicemia</div>
         <div class="val"><input class="num" id="glicemia" name="glicemia" inputmode="numeric" maxlength="3" placeholder="–" aria-label="Glicemia capilar, miligramas por decilitro" enterkeyhint="done"><span class="unit">mg/dL</span></div>
         <div class="st" data-st="glicemia" aria-live="polite"><span class="dot"></span><span>Por medir</span></div>
       </div>
@@ -621,7 +621,7 @@ dl{margin:0}
 
 <script>
 "use strict";
-var VERSAO = "1.1.0";
+var VERSAO = "1.2.0";
 /* Ligação de fábrica (src/sinais-vitais/ligacao.json, embebida no build): o enfermeiro não configura nada.
    O código fica visível no HTML público; o recetor não devolve dados e limita o número de envios. */
 var LIGACAO = {"url": "https://script.google.com/macros/s/AKfycbyyhFX6qSCN4VncqDD9ekDZuTBhOnUHdAVXkUQnKgh_2uVmelPfkZ2DyWO6bv24FizGgQ/exec", "token": "23c2aab8f8b841c99b702bc9457ffde8"};
@@ -788,9 +788,6 @@ var BRADEN_INFO = {
   ]
 };
 
-/* nível visual de cada classe da Morse, pela ordem de MORSE_CLASSES (alto, baixo, sem risco) */
-var MORSE_NIVEL = ["al", "at", "ok"];
-
 var PERFIS = [
   ["Sem diabetes conhecida", ""],
   ["Diabético", "Sem antidiabéticos orais nem insulina"],
@@ -809,11 +806,10 @@ var INFO = {
     f: ["Podsiadlo D, Richardson S. The timed “Up & Go”: a test of basic functional mobility for frail elderly persons. Journal of the American Geriatrics Society. 1991;39(2):142–148. doi:10.1111/j.1532-5415.1991.tb01616.x",
         "Centers for Disease Control and Prevention. STEADI — Assessment: Timed Up & Go (TUG). 2017.",
         "Shumway-Cook A, Brauer S, Woollacott M. Predicting the probability for falls in community-dwelling older adults using the Timed Up & Go Test. Physical Therapy. 2000;80(9):896–903. doi:10.1093/ptj/80.9.896"]},
-  glic: {t: "Glicemia: alvos usados", h: [
-    ["Sem diabetes conhecida", "Jejum: 70–99 mg/dL no intervalo de referência, 100–125 acima, 126 ou mais elevada. Pós-prandial ou ocasional: abaixo de 140 no intervalo, 140–199 acima, 200 ou mais elevada. Uma medição capilar isolada não faz diagnóstico."],
-    ["Com diabetes", "Alvos habituais no adulto: 80–130 mg/dL em jejum e abaixo de 180 após as refeições. A partir de 250 sinaliza-se como muito acima. Em pessoas idosas, frágeis ou com várias doenças, os alvos são individualizados e costumam ser mais largos: segue o que estiver definido no plano do utente."],
-    ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia. 300 ou mais é sinalizado em qualquer perfil."]],
-    f: ["American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes — secções 2 (Diagnóstico), 6 (Objetivos glicémicos e hipoglicemia) e 13 (Pessoas idosas). Diabetes Care, suplemento anual."]}
+  glic: {t: "Sobre a glicemia", h: [
+    ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). É a única leitura que o formulário faz da glicemia. Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia."],
+    ["Alvos", "O formulário não compara o valor com alvos. São individualizados, sobretudo em pessoas idosas, frágeis ou com várias doenças: segue o que estiver definido no plano do utente."]],
+    f: ["American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes — secções 6 (Objetivos glicémicos e hipoglicemia) e 13 (Pessoas idosas). Diabetes Care, suplemento anual."]}
 };
 
 /* ---------- Utilitários ---------- */
@@ -884,46 +880,28 @@ function num(n) {
   return v;
 }
 
-/* ---------- Classificação ---------- */
+/* ---------- Estado de cada valor ----------
+   Sem leituras do NEWS2 nem alvos de glicemia desde a v1.2.0. Ficam a leitura da dor e do TUG, a categoria da
+   Morse (o resultado da própria escala), a hipoglicemia, que pede ação na hora, e o aviso de valor impossível,
+   que apanha erros de digitação. */
 var OK = "ok", AT = "at", AL = "al";
 function r(n, t) { return {n: n, t: t}; }
+var MEDIDO = r("", "Registado");
 var CL = {
-  ta_sist: function (v) { return v <= 90 ? r(AL, "Sistólica muito baixa") : v <= 100 ? r(AT, "Sistólica baixa") : v >= 180 ? r(AL, "Sistólica muito alta") : v >= 140 ? r(AT, "Sistólica alta") : r(OK, "No intervalo"); },
-  ta_diast: function (v) { return v < 50 ? r(AL, "Diastólica muito baixa") : v >= 110 ? r(AL, "Diastólica muito alta") : v >= 90 ? r(AT, "Diastólica alta") : r(OK, "No intervalo"); },
-  fc: function (v) { return v <= 40 ? r(AL, "Muito baixa") : v <= 50 ? r(AT, "Baixa") : v >= 131 ? r(AL, "Muito alta") : v >= 91 ? r(AT, "Alta") : r(OK, "No intervalo"); },
-  fr: function (v) { return v <= 8 ? r(AL, "Muito baixa") : v <= 11 ? r(AT, "Baixa") : v >= 25 ? r(AL, "Muito alta") : v >= 21 ? r(AT, "Alta") : r(OK, "No intervalo"); },
-  spo2: function (v) { return v <= 91 ? r(AL, "Muito baixa") : v <= 95 ? r(AT, "Baixa") : r(OK, "No intervalo"); },
-  temperatura: function (v) { return v <= 35 ? r(AL, "Hipotermia") : v <= 36 ? r(AT, "Baixa") : v >= 39.1 ? r(AL, "Febre alta") : v >= 38.1 ? r(AT, "Febre") : r(OK, "No intervalo"); },
   dor: function (v) { return v === 0 ? r(OK, "Sem dor") : v <= 3 ? r(OK, "Dor ligeira") : v <= 6 ? r(AT, "Dor moderada") : r(AL, "Dor intensa"); },
   tug: function (v) { return v >= 30 ? r(AL, "Mobilidade dependente (≥ 30 s)") : v >= 12 ? r(AT, "Risco de queda aumentado (≥ 12 s)") : r(OK, "Sem risco aumentado (< 12 s)"); }
 };
-function pior(a, b) { var o = {ok: 0, at: 1, al: 2}; if (!a) return b; if (!b) return a; return o[b.n] > o[a.n] ? b : a; }
-function glicAlvo(momento, perfil) {
-  var dm = perfil && perfil !== PERFIS[0][0];
-  if (!momento || !perfil) return null;
-  if (dm) return momento === "Jejum" ? "alvo 80–130" : "alvo < 180";
-  return momento === "Jejum" ? "referência 70–99" : "referência < 140";
-}
-function glicClass(v, momento, perfil) {
+function glicClass(v, perfil) {
   var ins = /insulin|ADO/.test(perfil || "");
   if (v < 54) return r(AL, "Hipoglicemia grave (< 54)" + (ins ? " · aplicar protocolo" : ""));
   if (v < 70) return r(AL, "Hipoglicemia (< 70)" + (ins ? " · aplicar protocolo" : ""));
-  if (v >= 300) return r(AL, "Muito elevada (≥ 300)");
-  if (!momento || !perfil) return r("", "Indica o momento e o perfil para avaliar");
-  var dm = perfil !== PERFIS[0][0];
-  if (dm) {
-    if (v >= 250) return r(AL, "Muito acima do alvo (≥ 250)");
-    if (momento === "Jejum") return v < 80 ? r(AT, "Abaixo do alvo") : v > 130 ? r(AT, "Acima do alvo") : r(OK, "Dentro do alvo");
-    return v >= 180 ? r(AT, "Acima do alvo") : r(OK, "Dentro do alvo");
-  }
-  if (momento === "Jejum") return v >= 126 ? r(AL, "Elevada em jejum (≥ 126)") : v >= 100 ? r(AT, "Acima do intervalo (100–125)") : r(OK, "No intervalo de referência");
-  return v >= 200 ? r(AL, "Elevada (≥ 200)") : v >= 140 ? r(AT, "Acima do intervalo (140–199)") : r(OK, "No intervalo de referência");
+  return MEDIDO;
 }
 function morseEstado() {
   var tot = 0, resp = 0;
   MORSE_ITENS.forEach(function (it) { var v = radio(it[0]); if (v !== "") { resp++; tot += +v; } });
   var c = null;
-  if (resp === MORSE_ITENS.length) { for (var i = 0; i < MORSE_CLASSES.length; i++) if (tot >= MORSE_CLASSES[i][0]) { c = r(MORSE_NIVEL[i], MORSE_CLASSES[i][1]); break; } }
+  if (resp === MORSE_ITENS.length) { for (var i = 0; i < MORSE_CLASSES.length; i++) if (tot >= MORSE_CLASSES[i][0]) { c = r("", MORSE_CLASSES[i][1]); break; } }
   return {tot: tot, resp: resp, c: c};
 }
 function idade(iso) {
@@ -946,10 +924,10 @@ function estadoVitais() {
   else if (Number.isNaN(s) || Number.isNaN(d)) out.ta = r(AL, "Valor impossível");
   else if (s === null || d === null) out.ta = r("", s === null ? "Falta a sistólica" : "Falta a diastólica");
   else if (d >= s) out.ta = r(AL, "A diastólica tem de ser menor que a sistólica");
-  else { var w = pior(CL.ta_sist(s), CL.ta_diast(d)); out.ta = w.n === OK ? r(OK, "No intervalo") : w; }
+  else out.ta = MEDIDO;
   ["fc", "fr", "spo2", "temperatura"].forEach(function (k) {
     var v = num(k); var L = LIM[k];
-    out[k] = v === null ? null : Number.isNaN(v) ? r(AL, "Valor impossível (" + fmt(L[0], L[2]) + "–" + fmt(L[1], L[2]) + " " + L[3] + ")") : CL[k](v);
+    out[k] = v === null ? null : Number.isNaN(v) ? r(AL, "Valor impossível (" + fmt(L[0], L[2]) + "–" + fmt(L[1], L[2]) + " " + L[3] + ")") : MEDIDO;
   });
   var dr = radio("dor"); out.dor = dr === "" ? null : CL.dor(+dr);
   return out;
@@ -974,16 +952,14 @@ function atualizar() {
 
   /* glicemia */
   var g = num("glicemia"), gm = radio("glicemia_momento"), gp = radio("glicemia_perfil");
-  var alvo = glicAlvo(gm, gp); $("#glicAlvo").textContent = alvo ? alvo + " mg/dL" : "";
-  var gr = g === null ? null : Number.isNaN(g) ? r(AL, "Valor impossível (10–700 mg/dL)") : glicClass(g, gm, gp);
+  var gr = g === null ? null : Number.isNaN(g) ? r(AL, "Valor impossível (10–700 mg/dL)") : glicClass(g, gp);
   setSt("glicemia", gr, gm && gp ? "Por medir" : "Por medir · indica momento e perfil");
 
   /* morse */
   var m = morseEstado();
   $("#morseTot").firstChild.nodeValue = String(m.tot);
   var bar = $("#morseBar"); bar.style.width = Math.min(100, m.tot / 125 * 100) + "%";
-  if (m.c) bar.setAttribute("data-n", m.c.n); else bar.removeAttribute("data-n");
-  setSt("morse", m.c ? r(m.c.n, m.c.t) : r("", m.resp + " de 6 itens"), "");
+  setSt("morse", m.c || r("", m.resp + " de 6 itens"), "");
   $("#morseLimpar").hidden = m.resp === 0;
 
   /* tug */
@@ -1025,13 +1001,12 @@ function contarMedicoes() {
   if (num("tug_segundos") !== null || campo("tug_nao_realizado").checked) n++;
   return n;
 }
+/* Hipoglicemia, dor intensa e TUG a partir de 12 s. Valores impossíveis não chegam aqui: a validação trava-os antes. */
 function alertas() {
-  var out = [], ev = estadoVitais(), nomes = {ta: "Tensão arterial", fc: "Frequência cardíaca", fr: "Frequência respiratória", spo2: "SpO₂", temperatura: "Temperatura", dor: "Dor"};
-  Object.keys(ev).forEach(function (k) { if (ev[k] && ev[k].n === AL) out.push(nomes[k] + ": " + ev[k].t.toLowerCase()); });
-  var g = num("glicemia");
-  if (g !== null && !Number.isNaN(g)) { var gc = glicClass(g, radio("glicemia_momento"), radio("glicemia_perfil")); if (gc.n === AL) out.push("Glicemia: " + gc.t.toLowerCase()); }
-  var m = morseEstado(); if (m.c && m.c.n === AL) out.push("Morse " + m.tot + ": alto risco de queda");
-  var t = num("tug_segundos"); if (!campo("tug_nao_realizado").checked && t !== null && !Number.isNaN(t) && CL.tug(t).n !== OK) out.push("TUG " + fmt(t, 1) + " s: " + CL.tug(t).t.replace(/ \(.*\)/, "").toLowerCase());
+  var out = [], dr = radio("dor"), g = num("glicemia"), t = num("tug_segundos");
+  if (dr !== "" && CL.dor(+dr).n === AL) out.push("Dor: " + CL.dor(+dr).t.toLowerCase());
+  if (g !== null && !Number.isNaN(g)) { var gc = glicClass(g, radio("glicemia_perfil")); if (gc.n === AL) out.push("Glicemia: " + gc.t.toLowerCase()); }
+  if (!campo("tug_nao_realizado").checked && t !== null && !Number.isNaN(t) && CL.tug(t).n !== OK) out.push("TUG " + fmt(t, 1) + " s: " + CL.tug(t).t.replace(/ \(.*\)/, "").toLowerCase());
   return out;
 }
 
@@ -1101,12 +1076,12 @@ function construirRegisto() {
   var reg = {
     id: uuid(), versao_form: VERSAO, avaliado_em: txt("avaliado_em"), profissional: txt("profissional"),
     utente_nome: txt("utente_nome").replace(/\s+/g, " "), utente_data_nasc: txt("utente_data_nasc"), idade: idade(txt("utente_data_nasc")),
-    ta_sist: num("ta_sist"), ta_diast: num("ta_diast"), ta_classe: cls(ev.ta),
-    fc: num("fc"), fc_classe: cls(ev.fc), fr: num("fr"), fr_classe: cls(ev.fr),
-    spo2: num("spo2"), spo2_classe: cls(ev.spo2), o2_suplementar: campo("o2_suplementar").checked ? "Sim" : "Não", o2_lmin: campo("o2_suplementar").checked ? num("o2_lmin") : null,
-    temperatura: num("temperatura"), temperatura_classe: cls(ev.temperatura),
+    ta_sist: num("ta_sist"), ta_diast: num("ta_diast"), ta_classe: "",
+    fc: num("fc"), fc_classe: "", fr: num("fr"), fr_classe: "",
+    spo2: num("spo2"), spo2_classe: "", o2_suplementar: campo("o2_suplementar").checked ? "Sim" : "Não", o2_lmin: campo("o2_suplementar").checked ? num("o2_lmin") : null,
+    temperatura: num("temperatura"), temperatura_classe: "",
     dor: radio("dor") === "" ? null : +radio("dor"), dor_classe: cls(ev.dor),
-    glicemia: g, glicemia_momento: gm, glicemia_perfil: gp, glicemia_classe: g === null ? "" : cls(glicClass(g, gm, gp)),
+    glicemia: g, glicemia_momento: gm, glicemia_perfil: gp, glicemia_classe: g === null ? "" : cls(glicClass(g, gp)),
     morse_total: m.resp === 6 ? m.tot : null, morse_classe: m.c ? m.c.t : "",
     tug_segundos: nr ? null : t, tug_auxiliar: nr ? "" : radio("tug_auxiliar"), tug_nao_realizado: nr ? "Sim" : "Não", tug_motivo: nr ? radio("tug_motivo") : "",
     tug_classe: !nr && t !== null ? CL.tug(t).t : "",
@@ -1277,15 +1252,15 @@ function rever() {
   var h = '<div class="rv-who"><b>' + esc(reg.utente_nome) + "</b><span>" + (reg.idade != null ? reg.idade + " anos · " : "") + esc(dataPT(reg.avaliado_em)) + " · " + esc(reg.profissional) + "</span></div>";
   if (al.length) h += '<div class="alerts" role="note"><b>' + (al.length === 1 ? "1 valor a sinalizar" : al.length + " valores a sinalizar") + "</b><ul>" + al.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   var v = "";
-  if (reg.ta_sist !== null) v += linha("Tensão arterial", "<b>" + reg.ta_sist + "/" + reg.ta_diast + "</b> mmHg", ev.ta);
-  if (reg.fc !== null) v += linha("Freq. cardíaca", "<b>" + reg.fc + "</b> bpm", ev.fc);
-  if (reg.fr !== null) v += linha("Freq. respiratória", "<b>" + reg.fr + "</b> cpm", ev.fr);
-  if (reg.spo2 !== null) v += linha("SpO₂", "<b>" + reg.spo2 + "</b> %" + (reg.o2_suplementar === "Sim" ? " · O₂" + (reg.o2_lmin ? " " + fmt(reg.o2_lmin, 1) + " L/min" : "") : ""), ev.spo2);
-  if (reg.temperatura !== null) v += linha("Temperatura", "<b>" + fmt(reg.temperatura, 1) + "</b> °C", ev.temperatura);
+  if (reg.ta_sist !== null) v += linha("Tensão arterial", "<b>" + reg.ta_sist + "/" + reg.ta_diast + "</b> mmHg");
+  if (reg.fc !== null) v += linha("Freq. cardíaca", "<b>" + reg.fc + "</b> bpm");
+  if (reg.fr !== null) v += linha("Freq. respiratória", "<b>" + reg.fr + "</b> cpm");
+  if (reg.spo2 !== null) v += linha("SpO₂", "<b>" + reg.spo2 + "</b> %" + (reg.o2_suplementar === "Sim" ? " · O₂" + (reg.o2_lmin ? " " + fmt(reg.o2_lmin, 1) + " L/min" : "") : ""));
+  if (reg.temperatura !== null) v += linha("Temperatura", "<b>" + fmt(reg.temperatura, 1) + "</b> °C");
   if (reg.dor !== null) v += linha("Dor", "<b>" + reg.dor + "</b>/10", ev.dor);
   if (v) h += '<div class="sub-h"><h3>Sinais vitais</h3></div><div class="card"><dl>' + v + "</dl></div>";
   if (reg.glicemia !== null) h += '<div class="sub-h"><h3>Glicemia</h3></div><div class="card"><dl>' +
-    linha(reg.glicemia_momento, "<b>" + reg.glicemia + "</b> mg/dL", glicClass(reg.glicemia, reg.glicemia_momento, reg.glicemia_perfil)) +
+    linha(reg.glicemia_momento, "<b>" + reg.glicemia + "</b> mg/dL", glicClass(reg.glicemia, reg.glicemia_perfil)) +
     linha("Perfil", esc(reg.glicemia_perfil)) + "</dl></div>";
   var q = "";
   if (m.resp === 6) q += linha("Morse", "<b>" + m.tot + "</b> · " + esc(m.c.t.replace(" de queda", "")), m.c);

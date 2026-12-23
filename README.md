@@ -128,9 +128,11 @@ pós-prandial, ocasional) e **perfil** (sem diabetes, diabético, sob ADO, sob i
 Escala de Morse (de `src/shared/escalas.js`) e *Timed Up and Go* com cronómetro. Identifica o
 utente por nome e data de nascimento.
 
-Cada valor leva uma leitura de apoio: os sinais vitais pelos parâmetros do NEWS2, a glicemia pelos
-alvos da ADA (com hipoglicemia < 70 e < 54 em qualquer perfil) e o TUG pelo corte de 12 s do STEADI.
-As fontes estão na própria página. A leitura apoia o juízo clínico, não o substitui.
+Desde a v1.2.0 a TA, a FC, a FR, a SpO₂ e a temperatura registam-se **sem interpretação** (saíram as
+leituras pelo NEWS2) e a glicemia não se compara com alvos. Ficam a leitura da dor (ligeira, moderada,
+intensa) e do TUG (corte de 12 s do STEADI), a categoria da Morse, a hipoglicemia (< 70 e < 54 mg/dL,
+em qualquer perfil), porque pede ação na hora, e o aviso de valor impossível. Na folha, as colunas
+«· leitura» que deixaram de se usar mantêm-se, vazias, para não desalinhar os registos antigos.
 
 | Ficheiro | O que é |
 |---|---|
