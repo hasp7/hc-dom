@@ -24,7 +24,7 @@ var NOME_LOCAIS = 'Locais'; // projeto | local: a lista que os telemóveis mostr
 var NOME_VISITAS = 'Visitas VCC';
 var NOME_DETALHE = 'Detalhe VCC';
 
-/* VCC: enquanto não houver autorização escrita do responsável pelos dados para usar a Google, só entram casos fictícios (VCC-900 a VCC-999). Mudar aqui e em SO_TESTE na página da visita. */
+/* VCC em fase de teste: só entram casos fictícios (VCC-900 a VCC-999). Muda-se aqui e em SO_TESTE na página da visita. */
 var VCC_SO_TESTE = true;
 
 /* O formulário vem ligado de fábrica, por isso o código de acesso está no HTML público. Estes

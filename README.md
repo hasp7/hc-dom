@@ -200,7 +200,7 @@ Quando o projeto lembrado é o VCC, o telemóvel abre `sinais-vitais/visita/`. A
 espera no telemóvel. A referência (`VCC-901-V01`) é dada pela folha.
 
 - **Só casos fictícios**, de VCC-900 a VCC-999: há uma trava na página (`SO_TESTE`) e outra no recetor
-  (`VCC_SO_TESTE`). Só se levantam as duas com autorização escrita do responsável pelos dados.
+  (`VCC_SO_TESTE`). As duas mudam-se em conjunto, e só por decisão da HC.
 - O caso vai por código, sem nome nem data de nascimento. Os textos livres são curtos e pedem que não se escrevam nomes.
 - A Auxiliar regista factos. Os avisos dizem a quem ligar; não interpretam nem são escalas.
 - As perguntas ao cuidador são de acompanhamento, não um instrumento validado.
