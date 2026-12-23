@@ -26,6 +26,15 @@ const texto = s => p.textContent(s), W = g.ss.getSheetByName("Visitas VCC"), D =
 
 await p.goto(URLV); await p.click("#btnLocal"); await p.fill("#novoProj", "VCC"); await p.fill("#novoLoc", "Local Teste"); await p.click("#novoLocal"); await p.waitForURL("**/visita/");
 verif("Escolher um local do VCC abre a visita", await p.isVisible("#btnIniciar"));
+const fundo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor), claro = await fundo();
+await p.click("#btnTema"); const esc1 = await fundo();
+verif("O botão passa a escuro", esc1 !== claro && await p.getAttribute("#btnTema", "aria-checked") === "true"); await foto("00-escuro-visita");
+await p.goto(URLV + "?local=1"); await p.waitForSelector("#dlgLocal[open]"); verif("A escolha vale na outra página e depois de recarregar", await fundo() === esc1);
+await p.keyboard.press("Escape"); await p.waitForTimeout(400); await foto("00-escuro-vitais");
+await p.click("#btnTema"); verif("E volta a claro", await fundo() === claro);
+await p.emulateMedia({ colorScheme: "dark" }); verif("A escolha manda sobre o telemóvel", await fundo() === claro);
+await p.evaluate(() => localStorage.removeItem("hc-tema")); await p.goto(URLV + "visita/"); verif("Sem escolha, segue o telemóvel", await fundo() === esc1);
+await p.emulateMedia({ colorScheme: "light" });
 await p.fill("#caso", "012"); await p.fill("#aux", "Auxiliar Teste"); await p.click("#btnIniciar");
 verif("Caso real é travado em modo de teste", (await texto("#iniMsg")).includes("fictícios")); await foto("01-inicio");
 await p.fill("#caso", "901"); await p.click("#btnIniciar"); await p.waitForFunction(() => /VCC-901-V01/.test(document.querySelector("#sub").textContent));

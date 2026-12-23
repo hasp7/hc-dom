@@ -1,7 +1,7 @@
 /* Service worker: abre o formulário sem rede. Rede primeiro para a página (apanha versões novas),
    cache como recurso. Nunca toca nos pedidos ao Apps Script (outra origem). */
 "use strict";
-var CACHE = "hcsv-1.4.0";
+var CACHE = "hcsv-1.5.0";
 var BASE = ["./", "./index.html", "./visita/index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {

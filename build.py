@@ -31,7 +31,7 @@ EMBEBER = {
 }
 
 SV = SRC / "sinais-vitais"
-VERSAO_SV = "1.4.0"  # subir a cada alteração: muda o nome da cache do service worker
+VERSAO_SV = "1.5.0"  # subir a cada alteração: muda o nome da cache do service worker
 
 
 def ligacao_sv() -> str:
@@ -62,6 +62,7 @@ ESCALAS_JS = SRC / "shared" / "escalas.js"
 GLOBAIS = {
     "{{TEMA_CSS}}": SRC / "shared" / "tema.css",
     "{{TEMA_JS}}": SRC / "shared" / "tema.js",
+    "{{TEMA_SV_JS}}": SV / "tema.js",
 }
 
 FONTE_BARTHEL = ("Índice de Barthel: Mahoney FI, Barthel DW (1965). Pontuação 0–20 (Wade & Collin, 1988) e classificação de Martins (2004) usada na validação portuguesa (Araújo et al., 2007). "
