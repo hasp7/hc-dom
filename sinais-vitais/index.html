@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<title>Sinais vitais · Rounds Go</title>
+<title>Registo · Rounds Go</title>
 <script>
 /* Claro/escuro. Corre no <head>, antes de pintar. Usa a mesma chave das outras páginas do hc-dom;
    sem escolha guardada, segue o telemóvel. */
@@ -405,7 +405,7 @@ select.sel{width:100%;border:0;background:transparent;font-size:17px;min-height:
 
 <div class="wrap">
   <div class="hero">
-    <h1>Sinais vitais</h1>
+    <h1>Registo</h1>
     <p id="hoje">Glicemia e risco de queda</p>
   </div>
   <div class="banner" id="banner" hidden>
@@ -701,7 +701,7 @@ select.sel{width:100%;border:0;background:transparent;font-size:17px;min-height:
 
 <script>
 "use strict";
-var VERSAO = "1.5.0";
+var VERSAO = "1.5.1";
 /* Ligação de fábrica (src/sinais-vitais/ligacao.json, embebida no build): o enfermeiro não configura nada.
    O código fica visível no HTML público; o recetor não devolve dados e limita o número de envios. */
 var LIGACAO = {"url": "https://script.google.com/macros/s/AKfycbyyhFX6qSCN4VncqDD9ekDZuTBhOnUHdAVXkUQnKgh_2uVmelPfkZ2DyWO6bv24FizGgQ/exec", "token": "23c2aab8f8b841c99b702bc9457ffde8"};
