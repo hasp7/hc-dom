@@ -189,6 +189,8 @@ input.num:focus{outline:none}
 .pain span{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:var(--fill);font:600 17px/1 var(--font-titulo);font-variant-numeric:tabular-nums;color:var(--text);transition:transform .12s,background .15s}
 .pain label:active span{transform:scale(.94)}
 .pain input:checked+span{background:var(--strong);color:var(--on-strong)}
+.pain input[data-n="at"]:checked+span{background:var(--orange);color:#3a2205}
+.pain input[data-n="al"]:checked+span{background:var(--alert-text);color:#fff}
 .pain input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 .pain-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-top:2px}
 
@@ -448,7 +450,7 @@ dl{margin:0}
         <div class="st" data-st="dor" aria-live="polite"><span class="dot"></span><span>Por avaliar · toca de novo para limpar</span></div>
       </div>
     </div>
-    <p class="foot">O formulário regista o que mediste e não interpreta os valores. Só avisa de valores impossíveis e, na glicemia, de hipoglicemia.</p>
+    <p class="foot">A tensão, a frequência cardíaca e respiratória, a SpO₂ e a temperatura registam-se sem interpretação. O formulário só avisa se um valor for impossível.</p>
   </section>
 
   <!-- ============ GLICEMIA ============ -->
@@ -805,7 +807,7 @@ var INFO = {
         "Centers for Disease Control and Prevention. STEADI — Assessment: Timed Up & Go (TUG). 2017.",
         "Shumway-Cook A, Brauer S, Woollacott M. Predicting the probability for falls in community-dwelling older adults using the Timed Up & Go Test. Physical Therapy. 2000;80(9):896–903. doi:10.1093/ptj/80.9.896"]},
   glic: {t: "Sobre a glicemia", h: [
-    ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). É o único valor que o formulário assinala. Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia."],
+    ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). É a única leitura que o formulário faz da glicemia. Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia."],
     ["Alvos", "O formulário não compara o valor com alvos. São individualizados, sobretudo em pessoas idosas, frágeis ou com várias doenças: segue o que estiver definido no plano do utente."]],
     f: ["American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes — secções 6 (Objetivos glicémicos e hipoglicemia) e 13 (Pessoas idosas). Diabetes Care, suplemento anual."]}
 };
@@ -838,7 +840,7 @@ var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 /* ---------- Construção das partes dinâmicas ---------- */
 (function construir() {
   var dor = $("#dor"), h = "";
-  for (var i = 0; i <= 10; i++) h += '<label><input type="radio" name="dor" value="' + i + '" aria-label="Dor ' + i + '"><span>' + i + '</span></label>';
+  for (var i = 0; i <= 10; i++) h += '<label><input type="radio" name="dor" value="' + i + '" data-n="' + (i >= 7 ? "al" : i >= 4 ? "at" : "ok") + '" aria-label="Dor ' + i + '"><span>' + i + '</span></label>';
   dor.innerHTML = h;
   $("#perfis").innerHTML = PERFIS.map(function (p) {
     return '<label class="opt"><input type="radio" name="glicemia_perfil" value="' + esc(p[0]) + '"><span class="ck">' + CHECK + '</span><span class="opt-t">' + esc(p[0]) + (p[1] ? "<small>" + esc(p[1]) + "</small>" : "") + "</span></label>";
@@ -879,12 +881,16 @@ function num(n) {
 }
 
 /* ---------- Estado de cada valor ----------
-   Sem leituras indicativas (NEWS2, alvos de glicemia, corte do TUG) desde a v1.2.0. Ficam só o aviso de valor
-   impossível, que apanha erros de digitação, a hipoglicemia, que pede ação na hora, e a categoria da Morse,
-   que é o resultado da própria escala. */
-var AL = "al";
+   Sem leituras do NEWS2 nem alvos de glicemia desde a v1.2.0. Ficam a leitura da dor e do TUG, a categoria da
+   Morse (o resultado da própria escala), a hipoglicemia, que pede ação na hora, e o aviso de valor impossível,
+   que apanha erros de digitação. */
+var OK = "ok", AT = "at", AL = "al";
 function r(n, t) { return {n: n, t: t}; }
 var MEDIDO = r("", "Registado");
+var CL = {
+  dor: function (v) { return v === 0 ? r(OK, "Sem dor") : v <= 3 ? r(OK, "Dor ligeira") : v <= 6 ? r(AT, "Dor moderada") : r(AL, "Dor intensa"); },
+  tug: function (v) { return v >= 30 ? r(AL, "Mobilidade dependente (≥ 30 s)") : v >= 12 ? r(AT, "Risco de queda aumentado (≥ 12 s)") : r(OK, "Sem risco aumentado (< 12 s)"); }
+};
 function glicClass(v, perfil) {
   var ins = /insulin|ADO/.test(perfil || "");
   if (v < 54) return r(AL, "Hipoglicemia grave (< 54)" + (ins ? " · aplicar protocolo" : ""));
@@ -923,7 +929,7 @@ function estadoVitais() {
     var v = num(k); var L = LIM[k];
     out[k] = v === null ? null : Number.isNaN(v) ? r(AL, "Valor impossível (" + fmt(L[0], L[2]) + "–" + fmt(L[1], L[2]) + " " + L[3] + ")") : MEDIDO;
   });
-  var dr = radio("dor"); out.dor = dr === "" ? null : MEDIDO;
+  var dr = radio("dor"); out.dor = dr === "" ? null : CL.dor(+dr);
   return out;
 }
 var VAZIO = {ta: "Sistólica / diastólica", fc: "Por medir", fr: "Por medir", spo2: "Por medir", temperatura: "Por medir", dor: "Por avaliar · toca de novo para limpar"};
@@ -962,7 +968,7 @@ function atualizar() {
   $("#swBox").style.opacity = nr ? ".45" : "";
   $("#swGo").disabled = nr && !sw.on; campo("tug_segundos").disabled = nr;
   var tr = nr ? r("", "Não realizado" + (radio("tug_motivo") ? " · " + radio("tug_motivo").toLowerCase() : "")) :
-           ts === null ? null : Number.isNaN(ts) ? r(AL, "Valor impossível (1–300 s)") : MEDIDO;
+           ts === null ? null : Number.isNaN(ts) ? r(AL, "Valor impossível (1–300 s)") : CL.tug(ts);
   setSt("tug", tr, "Por realizar");
 
   /* navegação */
@@ -995,11 +1001,13 @@ function contarMedicoes() {
   if (num("tug_segundos") !== null || campo("tug_nao_realizado").checked) n++;
   return n;
 }
-/* Só a hipoglicemia. Valores impossíveis não chegam aqui: a validação trava-os antes. */
+/* Hipoglicemia, dor intensa e TUG a partir de 12 s. Valores impossíveis não chegam aqui: a validação trava-os antes. */
 function alertas() {
-  var g = num("glicemia"); if (g === null || Number.isNaN(g)) return [];
-  var gc = glicClass(g, radio("glicemia_perfil"));
-  return gc.n === AL ? ["Glicemia: " + gc.t.toLowerCase()] : [];
+  var out = [], dr = radio("dor"), g = num("glicemia"), t = num("tug_segundos");
+  if (dr !== "" && CL.dor(+dr).n === AL) out.push("Dor: " + CL.dor(+dr).t.toLowerCase());
+  if (g !== null && !Number.isNaN(g)) { var gc = glicClass(g, radio("glicemia_perfil")); if (gc.n === AL) out.push("Glicemia: " + gc.t.toLowerCase()); }
+  if (!campo("tug_nao_realizado").checked && t !== null && !Number.isNaN(t) && CL.tug(t).n !== OK) out.push("TUG " + fmt(t, 1) + " s: " + CL.tug(t).t.replace(/ \(.*\)/, "").toLowerCase());
+  return out;
 }
 
 /* ---------- Validação ---------- */
@@ -1072,11 +1080,11 @@ function construirRegisto() {
     fc: num("fc"), fc_classe: "", fr: num("fr"), fr_classe: "",
     spo2: num("spo2"), spo2_classe: "", o2_suplementar: campo("o2_suplementar").checked ? "Sim" : "Não", o2_lmin: campo("o2_suplementar").checked ? num("o2_lmin") : null,
     temperatura: num("temperatura"), temperatura_classe: "",
-    dor: radio("dor") === "" ? null : +radio("dor"), dor_classe: "",
+    dor: radio("dor") === "" ? null : +radio("dor"), dor_classe: cls(ev.dor),
     glicemia: g, glicemia_momento: gm, glicemia_perfil: gp, glicemia_classe: g === null ? "" : cls(glicClass(g, gp)),
     morse_total: m.resp === 6 ? m.tot : null, morse_classe: m.c ? m.c.t : "",
     tug_segundos: nr ? null : t, tug_auxiliar: nr ? "" : radio("tug_auxiliar"), tug_nao_realizado: nr ? "Sim" : "Não", tug_motivo: nr ? radio("tug_motivo") : "",
-    tug_classe: "",
+    tug_classe: !nr && t !== null ? CL.tug(t).t : "",
     alertas: alertas().join("; "), observacoes: txt("observacoes")
   };
   MORSE_ITENS.forEach(function (it) { reg[it[0]] = m.resp === 6 ? +radio(it[0]) : null; });
@@ -1249,7 +1257,7 @@ function rever() {
   if (reg.fr !== null) v += linha("Freq. respiratória", "<b>" + reg.fr + "</b> cpm");
   if (reg.spo2 !== null) v += linha("SpO₂", "<b>" + reg.spo2 + "</b> %" + (reg.o2_suplementar === "Sim" ? " · O₂" + (reg.o2_lmin ? " " + fmt(reg.o2_lmin, 1) + " L/min" : "") : ""));
   if (reg.temperatura !== null) v += linha("Temperatura", "<b>" + fmt(reg.temperatura, 1) + "</b> °C");
-  if (reg.dor !== null) v += linha("Dor", "<b>" + reg.dor + "</b>/10");
+  if (reg.dor !== null) v += linha("Dor", "<b>" + reg.dor + "</b>/10", ev.dor);
   if (v) h += '<div class="sub-h"><h3>Sinais vitais</h3></div><div class="card"><dl>' + v + "</dl></div>";
   if (reg.glicemia !== null) h += '<div class="sub-h"><h3>Glicemia</h3></div><div class="card"><dl>' +
     linha(reg.glicemia_momento, "<b>" + reg.glicemia + "</b> mg/dL", glicClass(reg.glicemia, reg.glicemia_perfil)) +
@@ -1257,7 +1265,7 @@ function rever() {
   var q = "";
   if (m.resp === 6) q += linha("Morse", "<b>" + m.tot + "</b> · " + esc(m.c.t.replace(" de queda", "")), m.c);
   if (reg.tug_nao_realizado === "Sim") q += linha("TUG", "Não realizado · " + esc(reg.tug_motivo.toLowerCase()));
-  else if (reg.tug_segundos !== null) q += linha("TUG", "<b>" + fmt(reg.tug_segundos, 1) + "</b> s" + (reg.tug_auxiliar && reg.tug_auxiliar !== "Nenhum" ? " · " + esc(reg.tug_auxiliar.toLowerCase()) : ""));
+  else if (reg.tug_segundos !== null) q += linha("TUG", "<b>" + fmt(reg.tug_segundos, 1) + "</b> s" + (reg.tug_auxiliar && reg.tug_auxiliar !== "Nenhum" ? " · " + esc(reg.tug_auxiliar.toLowerCase()) : ""), CL.tug(reg.tug_segundos));
   if (q) h += '<div class="sub-h"><h3>Risco de queda</h3></div><div class="card"><dl>' + q + "</dl></div>";
   if (reg.observacoes) h += '<div class="sub-h"><h3>Notas</h3></div><div class="card"><p style="margin:0;padding:12px 16px;font-size:16px;white-space:pre-wrap">' + esc(reg.observacoes) + "</p></div>";
   var cfg = ligacao();
