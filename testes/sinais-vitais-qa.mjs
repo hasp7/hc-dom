@@ -45,6 +45,7 @@ ws.addEventListener("message", ev => {
 });
 const cdp = (method, params = {}) => new Promise((ok, ko) => { const id = ++seq; pend.set(id, { ok, ko }); ws.send(JSON.stringify({ id, method, params })); });
 const ev = async (expr) => { const r = await cdp("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+const lembraLocal = () => ev(`localStorage.setItem("hcsv.local", JSON.stringify({p:"Centros", l:"Sala Azul"})); 1`);
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 const foto = async (nome, cheia = false) => {
   const p = { format: "png" };
@@ -61,7 +62,7 @@ await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `
     var modo = localStorage.getItem("qaModo") || "ok";
     if (modo === "rede") return Promise.reject(new TypeError("Failed to fetch"));
     var c = JSON.parse(o.body); (window.__tokens = window.__tokens || []).push(c.token);
-    var j = modo === "token" ? {ok:false, erro:"nao_autorizado"} : c.acao === "ping" ? {ok:true, folha:"Registos", registos: window.__enviados.length} : (window.__enviados.push(c.registo), {ok:true, id:c.registo.id});
+    var j = modo === "token" ? {ok:false, erro:"nao_autorizado"} : c.acao === "locais" ? {ok:true, locais:[["Centros","Sala Azul"],["Centros","Sala Verde"],["Domicílios","Porto"]]} : c.acao === "ping" ? {ok:true, folha:"Registos", registos: window.__enviados.length} : (window.__enviados.push(c.registo), {ok:true, id:c.registo.id});
     return new Promise(function (r) { setTimeout(function () { r(new Response(JSON.stringify(j), {headers: {"Content-Type": "application/json"}})); }, 250); });
   };` });
 
@@ -93,6 +94,12 @@ await foto("02-validacao");
 const nErr = await ev(`document.querySelectorAll(".invalid").length`);
 verif("Validação marca obrigatórios e pede uma medição", nErr >= 4, nErr + " campos");
 verif("Navegação mostra secção com erro", await ev(`document.querySelector('.step[data-go="s-utente"]').dataset.state === "erro"`));
+
+// ---------- 2b. Local ----------
+verif("Validação pede o local", await ev(`!!document.querySelector('[data-f="local"].invalid')`));
+await clica("#btnLocal"); await pausa(400); await foto("02b-local");
+await escreve("novoProj", "Centros"); await escreve("novoLoc", "Sala Azul"); await clica("#novoLocal"); await pausa(300);
+verif("Local escolhido fica lembrado e limpa o erro", await ev(`JSON.parse(localStorage.getItem("hcsv.local")).l === "Sala Azul" && !document.querySelector('[data-f="local"].invalid') && !document.getElementById("dlgLocal").open`));
 
 // ---------- 3. Preencher um caso realista ----------
 await escreve("utente_nome", "Maria da Conceição Ferreira");
@@ -169,11 +176,28 @@ verif("Banner escondido depois de configurar", await ev(`document.getElementById
 const reg = await ev(`window.__enviados[0]`);
 verif("Registo enviado tem as colunas esperadas", reg && reg.morse_total === 65 && reg.temperatura === 36.8 && reg.glicemia === 142 && reg.tug_segundos === 14.2 && reg.dor === 4 && reg.mo_hist === 25 && /^TUG 14,2/.test(reg.alertas) && !reg.alertas.includes(";") && reg.ta_classe === "" && reg.dor_classe === "Dor moderada" && /aumentado/.test(reg.tug_classe) && /alto risco/i.test(reg.morse_classe), JSON.stringify(reg).slice(0, 200) + "…");
 
+verif("Registo leva projeto, local e referência", reg.projeto === "Centros" && reg.local === "Sala Azul" && /^U-[0-9A-Z]{4,14}$/.test(reg.utente_ref), reg.utente_ref);
+
+// ---------- 5b. Lista do local ----------
+await ev(`(function(){var a=JSON.parse(localStorage.getItem("hcsv.utentes")); a[0].t-=864e5; a.push({ref:"U-VELHO1",nome:"Antigo Teste",dn:"1930-01-01",p:"Centros",l:"Sala Azul",t:Date.now()-31*864e5,v:{}}, {ref:"U-OUTRO1",nome:"Outra Sala Teste",dn:"1930-01-01",p:"Centros",l:"Sala Verde",t:Date.now(),v:{}}); localStorage.setItem("hcsv.utentes",JSON.stringify(a)); return 1})()`);
+await ir();
+verif("Ao abrir, com local lembrado, mostra a lista", await ev(`document.getElementById("dlgLista").open`));
+await foto("05b-lista");
+verif("Só aparece quem é do local; passados 30 dias sai", await ev(`document.querySelectorAll("#listaCorpo .ut").length === 1 && JSON.parse(localStorage.getItem("hcsv.utentes")).length === 2`));
+await escreve("busca", "CONCEICAO"); verif("Pesquisa ignora acentos", await ev(`document.querySelectorAll("#listaCorpo .ut").length`) === 1);
+await clica("#listaCorpo .ut"); await pausa(300);
+verif("Escolher preenche nome e data e mostra o valor anterior", await ev(`document.getElementById("utente_nome").value === "Maria da Conceição Ferreira" && document.getElementById("utente_data_nasc").value === "1941-03-08" && document.querySelector('[data-st="ta"]').textContent.trim().startsWith("Antes: 168/94")`));
+await foto("05c-anterior");
+await ev(`window.confirm=()=>true; sessionStorage.clear(); 1`); await clica("#btnLocal"); await pausa(300);
+verif("Locais da folha aparecem agrupados por projeto", await ev(`document.querySelectorAll("#locLista .ut").length === 3 && document.querySelectorAll("#locLista .sub-h").length === 2`));
+await foto("05d-locais"); await ev(`document.getElementById("dlgLocal").close(); 1`);
+
 // ---------- 6. Envio normal ----------
 await escreve("utente_nome", "José Teste Silva"); await escreve("utente_data_nasc", "1950-01-01"); await escreve("spo2", "97");
 await clica("#btnRever"); await pausa(500); await clica("#rvEnviar"); await pausa(900);
 await foto("08-enviado");
 verif("Envio com sucesso mostra «Registo enviado»", (await ev(`document.getElementById("rvCorpo").textContent`)).includes("Registo enviado"));
+verif("Depois de enviar sugere o próximo por registar", (await ev(`document.getElementById("rvProx")?.textContent || ""`)).includes("Maria da Conceição"));
 await clica("#rvNovo"); await pausa(400);
 
 // ---------- 7. Sem rede ----------
@@ -192,7 +216,7 @@ await ir();
 verif("Rascunho recuperado após recarregar", await ev(`document.getElementById("utente_nome").value`) === "Rascunho Teste");
 
 // ---------- 8b. Ligado de fábrica: zero configuração ----------
-await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("qaModo","ok"); 1`);
+await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("qaModo","ok"); 1`); await lembraLocal();
 await cdp("Page.navigate", { url: URLF + "?fabrica=1" }); await pausa(900);
 verif("Fábrica: sem banner de ligação", await ev(`document.getElementById("banner").hidden`));
 await escreve("utente_nome", "Rui Teste Fábrica"); await escreve("utente_data_nasc", "1944-05-20"); await escreve("profissional", "Enf. Turno"); await escreve("fc", "70");
@@ -206,6 +230,9 @@ verif("Fábrica: definições mostram «Ligada pela HC» e escondem o código", 
 await foto("08b-fabrica-definicoes");
 await clica("#cfgTestar"); await pausa(700);
 verif("Fábrica: «Testar» usa a ligação de fábrica", (await ev(`document.getElementById("cfgMsg").textContent`)).includes("Ligação confirmada"));
+await ev(`document.getElementById("dlgCfg").close(); 1`);
+await clica("#btnCfg"); await pausa(300); await ev(`window.confirm=()=>true; 1`); await clica("#utApagar");
+verif("Apagar a lista tira os utentes do telemóvel", await ev(`localStorage.getItem("hcsv.utentes") === null`));
 await ev(`document.getElementById("dlgCfg").close(); 1`);
 await ev(`localStorage.setItem("qaModo","rede"); 1`); await escreve("utente_nome", "Rascunho Teste"); await pausa(400);
 

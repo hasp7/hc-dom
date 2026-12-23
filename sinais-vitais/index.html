@@ -327,6 +327,20 @@ dl{margin:0}
 @media (prefers-reduced-motion:reduce){.badge .draw{animation:none;stroke-dashoffset:0}}
 @keyframes draw{to{stroke-dashoffset:0}}
 
+/* Local e lista de utentes */
+.loc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:10px 16px;min-height:60px}
+.loc:active,.ut:active{background:var(--fill)}
+.loc>span,.ut>span{flex:1;min-width:0}
+.loc small,.ut small{display:block;font-size:13px;color:var(--text-2);line-height:1.3}
+.loc b,.ut b{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.loc i,.ut i{font:700 15px/1.2 var(--font-corpo);color:var(--brand-text);flex:none}
+.loc+.loc,.ut+.ut{border-top:.5px solid var(--line)}
+.ut{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:9px 16px;min-height:56px}
+.ut[aria-pressed=true]{background:var(--fill)}
+.busca{margin:0 16px 4px;width:calc(100% - 32px);border:0;border-radius:12px;background:var(--fill);min-height:46px;padding:0 14px;font-size:17px;-webkit-appearance:none;appearance:none}
+select.sel{width:100%;border:0;background:transparent;font-size:17px;min-height:34px;color:var(--text)}
+.vazio{padding:18px 20px;margin:0;color:var(--text-2);font-size:16px}
+
 /* Toast */
 .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:max-content;top:calc(env(safe-area-inset-top) + 10px);z-index:60;transform:translateY(-160%);transition:transform .35s cubic-bezier(.2,.9,.25,1);
   background:var(--text);color:var(--bg);border-radius:22px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:12px;font-size:15px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
@@ -381,6 +395,10 @@ dl{margin:0}
   <!-- ============ UTENTE ============ -->
   <section class="sec" id="s-utente" aria-labelledby="h-utente">
     <div class="sec-h"><h2 id="h-utente">Utente</h2><span class="sec-meta" id="m-utente"></span></div>
+    <div class="card" style="margin-bottom:12px">
+      <div data-f="local"><button class="loc" type="button" id="btnLocal"><span><small id="locProj">Onde estás</small><b id="locNome">Escolher local</b></span><i id="locAcao">Escolher</i></button></div>
+      <button class="loc" type="button" id="btnLista" hidden><span><b>Escolher utente</b><small id="listaN"></small></span><i>Abrir</i></button>
+    </div>
     <div class="card">
       <div class="row" data-f="utente_nome">
         <label for="utente_nome">Nome completo</label>
@@ -566,6 +584,31 @@ dl{margin:0}
   <div class="sheet-b" id="rvCorpo"></div>
 </dialog>
 
+<!-- ============ FOLHA: LOCAL ============ -->
+<dialog class="sheet" id="dlgLocal" aria-labelledby="locTitulo">
+  <div class="sheet-h"><h2 id="locTitulo">Onde estás?</h2><button class="link" type="button" data-close>Fechar</button></div>
+  <div class="sheet-b">
+    <div id="locLista"></div>
+    <div class="sub-h"><h3>Juntar um local</h3></div>
+    <div class="card">
+      <div class="row"><label for="novoProj">Projeto</label><input type="text" id="novoProj" list="projs" maxlength="60" autocapitalize="words" placeholder="Por exemplo, Domicílios"><datalist id="projs"></datalist></div>
+      <div class="row"><label for="novoLoc">Local</label><input type="text" id="novoLoc" maxlength="80" autocapitalize="words" placeholder="Por exemplo, Porto"></div>
+    </div>
+    <p class="foot" id="locMsg" aria-live="polite">Só nomes de sítios. Não escrevas aqui nomes nem moradas de pessoas.</p>
+    <div class="sheet-actions"><button class="btn secondary block" type="button" id="novoLocal">Usar este local</button></div>
+  </div>
+</dialog>
+
+<!-- ============ FOLHA: UTENTES DO LOCAL ============ -->
+<dialog class="sheet" id="dlgLista" aria-labelledby="listaTitulo">
+  <div class="sheet-h"><h2 id="listaTitulo">Utentes</h2><button class="link" type="button" data-close>Fechar</button></div>
+  <div class="sheet-b">
+    <input class="busca" type="search" id="busca" placeholder="Procurar nome" aria-label="Procurar utente pelo nome">
+    <div id="listaCorpo"></div>
+    <div class="sheet-actions"><button class="btn secondary block" type="button" id="listaNovo">Utente novo</button></div>
+  </div>
+</dialog>
+
 <!-- ============ FOLHA: DEFINIÇÕES ============ -->
 <dialog class="sheet" id="dlgCfg" aria-labelledby="cfgTitulo">
   <div class="sheet-h"><h2 id="cfgTitulo">Definições</h2><button class="link" type="button" data-close>Fechar</button></div>
@@ -603,10 +646,12 @@ dl{margin:0}
     </div>
     <p class="foot">Sem rede, o registo fica guardado aqui e segue sozinho quando a ligação voltar. Enquanto não seguir, contém dados de saúde neste telemóvel: não o partilhes nem o deixes desbloqueado.</p>
 
-    <div class="sub-h"><h3>Este dispositivo</h3></div>
+    <div class="sub-h"><h3>Este dispositivo</h3><span class="sec-meta" id="cfgUtN"></span></div>
     <div class="card">
+      <div class="row split"><span style="font-size:16px">Apagar a lista de utentes</span><button class="btn danger small" type="button" id="utApagar">Apagar</button></div>
       <div class="row split"><span style="font-size:16px">Repor este dispositivo</span><button class="btn danger small" type="button" id="cfgEsquecer">Repor</button></div>
     </div>
+    <p class="foot">A lista de utentes e o último valor de cada um ficam só neste telemóvel e saem sozinhos ao fim de 30 dias sem registos.</p>
     <p class="foot">Versão <span id="versao"></span> · HC Healthcare &amp; Innovation</p>
   </div>
 </dialog>
@@ -621,7 +666,7 @@ dl{margin:0}
 
 <script>
 "use strict";
-var VERSAO = "1.2.0";
+var VERSAO = "1.3.0";
 /* Ligação de fábrica (src/sinais-vitais/ligacao.json, embebida no build): o enfermeiro não configura nada.
    O código fica visível no HTML público; o recetor não devolve dados e limita o número de envios. */
 var LIGACAO = {"url": "https://script.google.com/macros/s/AKfycbyyhFX6qSCN4VncqDD9ekDZuTBhOnUHdAVXkUQnKgh_2uVmelPfkZ2DyWO6bv24FizGgQ/exec", "token": "23c2aab8f8b841c99b702bc9457ffde8"};
@@ -819,7 +864,7 @@ var F = document.getElementById("f");
 function store(kind) { try { return kind === "s" ? window.sessionStorage : window.localStorage; } catch (e) { return null; } }
 function sGet(kind, k, d) { try { var st = store(kind); var v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function sSet(kind, k, v) { try { var st = store(kind); if (!st) return false; if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-var K = { cfg: "hcsv.cfg", fila: "hcsv.fila", rasc: "hcsv.rascunho" };
+var K = { cfg: "hcsv.cfg", fila: "hcsv.fila", rasc: "hcsv.rascunho", loc: "hcsv.local", locs: "hcsv.locais", ut: "hcsv.utentes" };
 /* ligação efetiva: a que o dispositivo tiver alterado, senão a de fábrica */
 function ligacao() { var c = sGet("l", K.cfg, {}); return {url: c.url || LIGACAO.url || "", token: c.token || LIGACAO.token || "", prof: c.prof || ""}; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
@@ -836,6 +881,52 @@ function uuid() {
 }
 function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---------- Local lembrado e lista de utentes (só neste telemóvel) ----------
+   O local fica escolhido até alguém o mudar. A lista forma-se com os registos feitos aqui: o recetor
+   nunca devolve utentes. Cada utente sai ao fim de RETENCAO dias sem registos. */
+var RETENCAO = 30;
+function local() { var l = sGet("l", K.loc, null); return l && l.p && l.l ? l : null; }
+function utentes() {
+  var lim = Date.now() - RETENCAO * 864e5, a = sGet("l", K.ut, []), b = a.filter(function (u) { return u.t > lim; });
+  if (b.length !== a.length) sSet("l", K.ut, b);
+  return b;
+}
+function semAcentos(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+/* Referência estável: o mesmo nome e data de nascimento dão a mesma em qualquer telemóvel. Serve para juntar
+   registos na folha; não é anonimização e não prova que duas pessoas são a mesma. */
+function refUtente(nome, dn) {
+  var s = semAcentos(nome) + "|" + dn, a = 0xdeadbeef, b = 0x41c6ce57;
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return "U-" + (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).toUpperCase();
+}
+function doLocal() {
+  var l = local(); if (!l) return [];
+  return utentes().filter(function (u) { return u.p === l.p && u.l === l.l; }).sort(function (x, y) { return x.nome.localeCompare(y.nome, "pt"); });
+}
+function feitoHoje(u) { var d = new Date(u.t); return d.toDateString() === new Date().toDateString(); }
+function porRegistar() { return doLocal().filter(function (u) { return !feitoHoje(u); }); }
+function lembrarUtente(reg) {
+  if (!reg.local) return;
+  var t = Math.min(new Date(reg.avaliado_em).getTime(), Date.now());
+  var a = utentes(), v = {}, ant = a.filter(function (u) { return u.ref === reg.utente_ref; })[0];
+  if (ant && ant.t > t) return;                      // registo atrasado: não tapa um mais recente
+  if (ant) Object.keys(ant.v).forEach(function (k) { v[k] = ant.v[k]; });
+  function poe(k, x) { if (x !== null && x !== undefined && x !== "") v[k] = [x, reg.avaliado_em.slice(0, 10)]; }
+  poe("ta", reg.ta_sist === null ? null : reg.ta_sist + "/" + reg.ta_diast);
+  ["fc", "fr", "spo2", "temperatura", "dor", "glicemia"].forEach(function (k) { poe(k, reg[k]); });
+  a = a.filter(function (u) { return u.ref !== reg.utente_ref; });
+  a.push({ref: reg.utente_ref, nome: reg.utente_nome, dn: reg.utente_data_nasc, p: reg.projeto, l: reg.local, t: t, v: v});
+  sSet("l", K.ut, a);
+}
+/* «Antes: 132/78 · 09/12» no mosaico, enquanto o campo está vazio */
+function anterior(k) {
+  var n = txt("utente_nome"), d = txt("utente_data_nasc"); if (!n || !d) return "";
+  var ref = refUtente(n, d), u = utentes().filter(function (x) { return x.ref === ref; })[0], x = u && u.v[k];
+  return x ? "Antes: " + (typeof x[0] === "number" ? String(x[0]).replace(".", ",") : x[0]) + " · " + x[1].slice(8, 10) + "/" + x[1].slice(5, 7) : "";
+}
 
 /* ---------- Construção das partes dinâmicas ---------- */
 (function construir() {
@@ -940,6 +1031,7 @@ function autosize() {
 function atualizar() {
   limparErrosResolvidos();
   autosize();
+  mostrarLocal();
   /* utente */
   var id = idade(txt("utente_data_nasc")), chip = $("#idade");
   chip.hidden = id === null; if (id !== null) chip.textContent = id + (id === 1 ? " ano" : " anos");
@@ -947,13 +1039,13 @@ function atualizar() {
 
   /* vitais */
   var ev = estadoVitais(), nV = 0;
-  Object.keys(VAZIO).forEach(function (k) { setSt(k, ev[k], VAZIO[k]); if (ev[k]) nV++; });
+  Object.keys(VAZIO).forEach(function (k) { setSt(k, ev[k], anterior(k) || VAZIO[k]); if (ev[k]) nV++; });
   $("#o2Linha").hidden = !campo("o2_suplementar").checked;
 
   /* glicemia */
   var g = num("glicemia"), gm = radio("glicemia_momento"), gp = radio("glicemia_perfil");
   var gr = g === null ? null : Number.isNaN(g) ? r(AL, "Valor impossível (10–700 mg/dL)") : glicClass(g, gp);
-  setSt("glicemia", gr, gm && gp ? "Por medir" : "Por medir · indica momento e perfil");
+  setSt("glicemia", gr, anterior("glicemia") ? anterior("glicemia") : gm && gp ? "Por medir" : "Por medir · indica momento e perfil");
 
   /* morse */
   var m = morseEstado();
@@ -1018,7 +1110,7 @@ function marcaErro(f, msg) {
   var p = box.querySelector(".err[data-err]");
   if (!p) { p = document.createElement("p"); p.className = "err"; p.setAttribute("data-err", ""); box.appendChild(p); }
   p.textContent = msg;
-  var inp = box.querySelector("input,textarea"); if (inp) { inp.setAttribute("aria-invalid", "true"); if (!p.id) p.id = "err-" + f; inp.setAttribute("aria-describedby", p.id); }
+  var inp = box.querySelector("input,textarea,button"); if (inp) { inp.setAttribute("aria-invalid", "true"); if (!p.id) p.id = "err-" + f; inp.setAttribute("aria-describedby", p.id); }
   return box;
 }
 function limpaErro(box) {
@@ -1037,6 +1129,7 @@ function limparErrosResolvidos() {
 function validar() {
   var e = [];
   function add(f, m) { e.push({f: f, m: m}); }
+  if (!local()) add("local", "Escolhe onde estás. Fica lembrado para os registos seguintes.");
   var nome = txt("utente_nome");
   if (!nome) add("utente_nome", "Indica o nome do utente."); else if (nome.length < 3 || !/\s/.test(nome)) add("utente_nome", "Escreve o nome completo (nome e apelido).");
   var dn = txt("utente_data_nasc");
@@ -1085,8 +1178,10 @@ function construirRegisto() {
     morse_total: m.resp === 6 ? m.tot : null, morse_classe: m.c ? m.c.t : "",
     tug_segundos: nr ? null : t, tug_auxiliar: nr ? "" : radio("tug_auxiliar"), tug_nao_realizado: nr ? "Sim" : "Não", tug_motivo: nr ? radio("tug_motivo") : "",
     tug_classe: !nr && t !== null ? CL.tug(t).t : "",
-    alertas: alertas().join("; "), observacoes: txt("observacoes")
+    alertas: alertas().join("; "), observacoes: txt("observacoes"),
+    projeto: local() ? local().p : "", local: local() ? local().l : ""
   };
+  reg.utente_ref = refUtente(reg.utente_nome, reg.utente_data_nasc);
   MORSE_ITENS.forEach(function (it) { reg[it[0]] = m.resp === 6 ? +radio(it[0]) : null; });
   return reg;
 }
@@ -1227,6 +1322,77 @@ function toast(msg, acao, fn) {
   toastT = setTimeout(function () { t.classList.remove("show"); }, acao ? 6000 : 2800);
 }
 
+/* ---------- Local e utentes: ecrãs ---------- */
+function mostrarLocal() {
+  var l = local(), n = doLocal().length, f = porRegistar().length;
+  $("#locProj").textContent = l ? l.p : "Onde estás"; $("#locNome").textContent = l ? l.l : "Escolher local";
+  $("#locAcao").textContent = l ? "Mudar" : "Escolher";
+  $("#btnLista").hidden = !n;
+  $("#listaN").textContent = f ? f + " por registar hoje" : "Todos registados hoje";
+}
+function locaisConhecidos() {
+  var v = {}, out = [];
+  sGet("l", K.locs, []).concat(utentes().map(function (u) { return [u.p, u.l]; }), local() ? [[local().p, local().l]] : []).forEach(function (x) {
+    var k = x[0] + "|" + x[1]; if (!v[k]) { v[k] = 1; out.push(x); } });
+  return out;
+}
+function desenharLocais() {
+  var por = {}, l = local(), a = locaisConhecidos();
+  a.forEach(function (x, i) { (por[x[0]] = por[x[0]] || []).push([x[1], i]); });
+  $("#locLista").innerHTML = Object.keys(por).map(function (p) {
+    return '<div class="sub-h"><h3>' + esc(p) + '</h3></div><div class="card">' + por[p].map(function (x) {
+      var on = l && l.p === p && l.l === x[0];
+      return '<button class="ut" type="button" data-loc="' + x[1] + '" aria-pressed="' + !!on + '"><span><b>' + esc(x[0]) + "</b></span>" + (on ? "<i>Aqui</i>" : "") + "</button>"; }).join("") + "</div>";
+  }).join("");
+  $("#projs").innerHTML = Object.keys(por).map(function (p) { return '<option value="' + esc(p) + '">'; }).join("");
+}
+function abrirLocal() {
+  desenharLocais(); $("#novoProj").value = local() ? local().p : ""; $("#novoLoc").value = "";
+  abrir($("#dlgLocal"));
+}
+function usarLocal(p, l) {
+  var troca = local() && (local().p !== p || local().l !== l);
+  sSet("l", K.loc, {p: p, l: l}); fechar($("#dlgLocal"));
+  atualizar();
+  if (troca && !txt("utente_nome") && doLocal().length) abrirLista();
+}
+$("#btnLocal").addEventListener("click", abrirLocal);
+$("#locLista").addEventListener("click", function (e) { var b = e.target.closest("[data-loc]"); if (b) { var x = locaisConhecidos()[+b.getAttribute("data-loc")]; usarLocal(x[0], x[1]); } });
+$("#novoLocal").addEventListener("click", function () {
+  var p = $("#novoProj").value.trim(), l = $("#novoLoc").value.trim();
+  if (!p || !l) { $("#locMsg").textContent = "Escreve o projeto e o local."; $("#locMsg").style.color = "var(--alert-text)"; return; }
+  $("#locMsg").style.color = "";
+  usarLocal(p, l);
+});
+/* A lista de locais vem da folha «Locais»; com o recetor antigo ou sem rede, usa a que já estiver guardada. */
+function buscarLocais() {
+  var c = ligacao(); if (!c.url || !c.token) return;
+  postar({token: c.token, acao: "locais"}, c).then(function (j) {
+    if (Array.isArray(j.locais)) { sSet("l", K.locs, j.locais); if ($("#dlgLocal").open) desenharLocais(); }
+  }, function () {});
+}
+function desenharLista() {
+  var q = semAcentos($("#busca").value), a = doLocal().filter(function (u) { return !q || semAcentos(u.nome).indexOf(q) > -1; });
+  function grupo(t, x) {
+    return x.length ? '<div class="sub-h"><h3>' + t + '</h3><span class="sec-meta">' + x.length + '</span></div><div class="card">' + x.map(function (u) {
+      var i = idade(u.dn), d = new Date(u.t);
+      return '<button class="ut" type="button" data-ut="' + u.ref + '"><span><b>' + esc(u.nome) + "</b><small>" + (i === null ? "" : i + " anos · ") + dataPT(u.dn) + "</small></span><small>" + (feitoHoje(u) ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : pad(d.getDate()) + "/" + pad(d.getMonth() + 1)) + "</small></button>"; }).join("") + "</div>" : "";
+  }
+  $("#listaCorpo").innerHTML = grupo("Por registar hoje", a.filter(function (u) { return !feitoHoje(u); })) + grupo("Já registados hoje", a.filter(feitoHoje)) || '<p class="vazio">Ninguém com esse nome neste local.</p>';
+}
+function abrirLista() { $("#listaTitulo").textContent = local().l; $("#busca").value = ""; desenharLista(); abrir($("#dlgLista")); }
+function usarUtente(u) {
+  if (temConteudo(sGet("s", K.rasc, {})) && contarMedicoes() && txt("utente_nome") !== u.nome && !confirm("Há valores por enviar para " + (txt("utente_nome") || "este registo") + ". Descartar e abrir " + u.nome + "?")) return;
+  limparForm();
+  campo("utente_nome").value = u.nome; campo("utente_data_nasc").value = u.dn;
+  fechar($("#dlgLista")); atualizar(); guardarRascunho();
+  document.getElementById("s-vitais").scrollIntoView();
+}
+$("#btnLista").addEventListener("click", abrirLista);
+$("#busca").addEventListener("input", desenharLista);
+$("#listaCorpo").addEventListener("click", function (e) { var b = e.target.closest("[data-ut]"); if (b) usarUtente(doLocal().filter(function (u) { return u.ref === b.getAttribute("data-ut"); })[0]); });
+$("#listaNovo").addEventListener("click", function () { fechar($("#dlgLista")); campo("utente_nome").focus(); });
+
 /* ---------- Rever ---------- */
 function linha(k, v, res) {
   return '<div class="kv"><dt>' + esc(k) + "</dt><dd>" + (res && res.n ? '<span class="dot" data-n="' + res.n + '"></span>' : "") + "<span>" + v + "</span></dd></div>";
@@ -1242,14 +1408,14 @@ function rever() {
     vib([20, 40, 20]);
     if (first) {
       first.scrollIntoView({behavior: "smooth", block: "center"});
-      var i = first.querySelector("input:not([type=radio]),textarea") || first.querySelector("input");
+      var i = first.querySelector("input:not([type=radio]),textarea") || first.querySelector("input,button");
       if (i) setTimeout(function () { i.focus({preventScroll: true}); }, 350);
     }
     toast(e.length === 1 ? "Falta corrigir 1 campo" : "Falta corrigir " + e.length + " campos");
     return;
   }
   var reg = construirRegisto(), ev = estadoVitais(), al = alertas(), m = morseEstado();
-  var h = '<div class="rv-who"><b>' + esc(reg.utente_nome) + "</b><span>" + (reg.idade != null ? reg.idade + " anos · " : "") + esc(dataPT(reg.avaliado_em)) + " · " + esc(reg.profissional) + "</span></div>";
+  var h = '<div class="rv-who"><b>' + esc(reg.utente_nome) + "</b><span>" + (reg.idade != null ? reg.idade + " anos · " : "") + esc(dataPT(reg.avaliado_em)) + " · " + esc(reg.profissional) + "<br>" + esc(reg.projeto + " · " + reg.local) + "</span></div>";
   if (al.length) h += '<div class="alerts" role="note"><b>' + (al.length === 1 ? "1 valor a sinalizar" : al.length + " valores a sinalizar") + "</b><ul>" + al.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   var v = "";
   if (reg.ta_sist !== null) v += linha("Tensão arterial", "<b>" + reg.ta_sist + "/" + reg.ta_diast + "</b> mmHg");
@@ -1318,6 +1484,7 @@ var MSG_ERRO = {
 function submeter(reg, btn) {
   /* o registo entra primeiro na fila: nunca se perde, mesmo que a página feche a meio */
   var f = fila(); f.push(reg); setFila(f);
+  lembrarUtente(reg);
   var loc = sGet("l", K.cfg, {});
   if (!loc.prof && reg.profissional) { loc.prof = reg.profissional; sSet("l", K.cfg, loc); }
   var cfg = ligacao();
@@ -1338,13 +1505,18 @@ function mostrarResultado(tipo, err) {
            offline: ["Guardado neste telemóvel", "Sem ligação à folha neste momento. Segue sozinho quando a rede voltar."],
            erro: ["Guardado, mas não enviado", (err && MSG_ERRO[err.message]) || "A folha recusou o registo."],
            semcfg: ["Guardado neste telemóvel", "Liga o formulário à folha nas definições e o registo segue logo a seguir."]}[tipo];
+  var prox = porRegistar()[0];
   $("#rvTitulo").textContent = ok ? "Feito" : "Pendente"; $("#rvFechar").textContent = "Fechar";
   $("#rvCorpo").innerHTML = '<div class="done"><div class="badge' + (ok ? "" : " warn") + '">' + ic + "</div><h3>" + t[0] + "</h3><p>" + esc(t[1]) + "</p></div>" +
-    '<div class="sheet-actions"><button class="btn primary block" type="button" id="rvNovo">Novo registo</button>' +
+    '<div class="sheet-actions">' + (prox ? '<button class="btn primary block" type="button" id="rvProx">Próximo: ' + esc(prox.nome) + "</button>" : "") +
+    (doLocal().length > 1 ? '<button class="btn ' + (prox ? "secondary" : "primary") + ' block" type="button" id="rvLista">Voltar à lista</button>' : "") +
+    '<button class="btn ' + (doLocal().length > 1 ? "secondary" : "primary") + ' block" type="button" id="rvNovo">Utente novo</button>' +
     (tipo === "semcfg" || tipo === "erro" ? '<button class="btn secondary block" type="button" id="rvCfg">Abrir definições</button>' : "") + "</div>";
   vib(ok ? 20 : [20, 50, 20]);
   limparForm();
   $("#rvNovo").addEventListener("click", function () { fechar($("#dlgRever")); window.scrollTo({top: 0, behavior: "smooth"}); setTimeout(function () { campo("utente_nome").focus({preventScroll: true}); }, 300); });
+  if (prox) $("#rvProx").addEventListener("click", function () { fechar($("#dlgRever")); usarUtente(prox); });
+  var li = $("#rvLista"); if (li) li.addEventListener("click", function () { fechar($("#dlgRever")); abrirLista(); });
   var c = $("#rvCfg"); if (c) c.addEventListener("click", function () { fechar($("#dlgRever")); abrirCfg(); });
 }
 $("#dlgRever").addEventListener("close", function () { $("#rvTitulo").textContent = "Rever registo"; $("#rvFechar").textContent = "Editar"; });
@@ -1356,8 +1528,14 @@ function abrirCfg() {
   var esconder = FABRICA && !c.url && !c.token;
   $("#cfgFabrica").hidden = !esconder; $("#cfgUrlRow").hidden = esconder; $("#cfgTokRow").hidden = esconder;
   $("#cfgMsg").textContent = "Ficam guardados só neste dispositivo."; $("#cfgMsg").style.color = "";
+  var nu = utentes().length; $("#cfgUtN").textContent = nu + (nu === 1 ? " utente" : " utentes");
   mostrarFila(); abrir($("#dlgCfg"));
 }
+$("#utApagar").addEventListener("click", function () {
+  if (!utentes().length) { toast("A lista está vazia"); return; }
+  if (!confirm("Apagar a lista de utentes e os últimos valores deste telemóvel? Os registos já enviados continuam na folha.")) return;
+  sSet("l", K.ut, null); $("#cfgUtN").textContent = "0 utentes"; atualizar(); toast("Lista apagada");
+});
 $("#btnCfg").addEventListener("click", abrirCfg);
 $("#btnFila").addEventListener("click", abrirCfg);
 $$('[data-open="cfg"]').forEach(function (b) { b.addEventListener("click", abrirCfg); });
@@ -1405,8 +1583,8 @@ $("#filaApagar").addEventListener("click", function () {
 });
 $("#cfgEsquecer").addEventListener("click", function () {
   var n = fila().length;
-  if (!confirm("Esquecer o teu nome e qualquer alteração à ligação neste dispositivo?" + (n ? " Os " + n + " registos por enviar ficam guardados." : ""))) return;
-  sSet("l", K.cfg, null); abrirCfg(); campo("profissional").value = ""; atualizar(); toast("Dispositivo reposto");
+  if (!confirm("Esquecer o teu nome, o local, a lista de utentes e qualquer alteração à ligação neste dispositivo?" + (n ? " Os " + n + " registos por enviar ficam guardados." : ""))) return;
+  [K.cfg, K.loc, K.locs, K.ut].forEach(function (k) { sSet("l", k, null); }); abrirCfg(); campo("profissional").value = ""; atualizar(); toast("Dispositivo reposto");
 });
 
 /* ---------- Arranque ---------- */
@@ -1421,6 +1599,8 @@ $("#cfgEsquecer").addEventListener("click", function () {
   enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); });
   window.addEventListener("online", function () { enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); }); });
   setInterval(function () { if (fila().length && navigator.onLine !== false) enviarFila(); }, 60000);
+  buscarLocais();
+  if (local() && doLocal().length && !txt("utente_nome")) abrirLista();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
 </script>
