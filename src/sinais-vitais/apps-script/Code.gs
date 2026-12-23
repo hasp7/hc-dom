@@ -17,9 +17,15 @@
  * A folha não deve ser partilhada para além de quem precisa de ver os registos.
  */
 
-var VERSAO = '1.3.0';
+var VERSAO = '1.4.0';
 var NOME_FOLHA = 'Registos';
 var NOME_LOCAIS = 'Locais'; // projeto | local: a lista que os telemóveis mostram. Só nomes de sítios, nunca de pessoas.
+
+var NOME_VISITAS = 'Visitas VCC';
+var NOME_DETALHE = 'Detalhe VCC';
+
+/* VCC em fase de teste: só entram casos fictícios (VCC-900 a VCC-999). Muda-se aqui e em SO_TESTE na página da visita. */
+var VCC_SO_TESTE = true;
 
 /* O formulário vem ligado de fábrica, por isso o código de acesso está no HTML público. Estes
    limites travam quem o use para encher a folha; ajustar se a equipa crescer. */
@@ -78,6 +84,44 @@ var COLUNAS = [
 
 var COLUNAS_LOCAIS = [['projeto', 'Projeto', 't'], ['local', 'Local', 't']];
 
+/* Uma linha por visita. */
+var COLUNAS_VISITAS = [
+  ['ref', 'Referência', 't'],
+  ['caso', 'Caso', 't'],
+  ['local', 'Local', 't'],
+  ['auxiliar', 'Auxiliar', 't'],
+  ['entrada', 'Entrada', 'dh'],
+  ['saida', 'Saída', 'dh'],
+  ['duracao_min', 'Duração (min)', 'n'],
+  ['estado', 'Estado', 't'],
+  ['recebido_por', 'Quem recebeu', 't'],
+  ['info_inicio', 'Informação à chegada', 't'],
+  ['ficou_com', 'Quem ficou com a pessoa', 't'],
+  ['info_fim', 'Informação passada à saída', 't'],
+  ['quedas', 'Quedas desde a última visita', 'n'],
+  ['estado_pessoa', 'Pessoa, face ao habitual', 't'],
+  ['cuid_dormiu', 'Cuidador · dormiu', 't'],
+  ['cuid_tempo', 'Cuidador · tempo da visita', 't'],
+  ['cuid_ajudou', 'Cuidador · ajudou (1–6)', 'n'],
+  ['cuid_sente', 'Cuidador · como se sente', 't'],
+  ['cuid_preocupacao', 'Cuidador · preocupação', 't'],
+  ['n_eliminacao', 'N.º eliminações', 'n'],
+  ['n_posicionamento', 'N.º posicionamentos', 'n'],
+  ['n_alimentacao', 'N.º refeições', 'n'],
+  ['contactar', 'A comunicar', 't'],
+  ['enfermeiro', 'Ligou ao Enfermeiro', 't'],
+  ['indicacao', 'Indicação recebida', 't'],
+  ['aberta_em', 'Entrada recebida em', 's'],
+  ['fechada_em', 'Saída recebida em', 's'],
+  ['versao_form', 'Versão do formulário', 't'],
+  ['id', 'ID da visita', 't']
+];
+/* Uma linha por resposta. O código liga à lista terminologia-vcc.csv (hc-dom), onde se faz o mapa para SNOMED CT. */
+var COLUNAS_DETALHE = [
+  ['ref', 'Referência', 't'], ['caso', 'Caso', 't'], ['hora', 'Hora', 't'], ['cartao', 'Cartão', 't'], ['n', 'N.º', 'n'],
+  ['pergunta', 'Pergunta', 't'], ['resposta', 'Resposta', 't'], ['codigo', 'Código', 't'], ['id', 'ID da visita', 't']
+];
+
 /* Limites de plausibilidade, iguais aos do formulário. */
 var LIMITES = {
   idade: [0, 130], ta_sist: [40, 300], ta_diast: [20, 200], fc: [20, 250], fr: [4, 70], spo2: [50, 100],
@@ -95,6 +139,8 @@ function configurar() {
   ss.setSpreadsheetTimeZone('Europe/Lisbon');
   prepararFolha_(ss, NOME_FOLHA, COLUNAS, 4);
   prepararFolha_(ss, NOME_LOCAIS, COLUNAS_LOCAIS, 0);
+  prepararFolha_(ss, NOME_VISITAS, COLUNAS_VISITAS, 2);
+  prepararFolha_(ss, NOME_DETALHE, COLUNAS_DETALHE, 0);
   var props = PropertiesService.getScriptProperties();
   props.setProperty('FOLHA_ID', ss.getId());
   var token = props.getProperty('TOKEN');
@@ -149,6 +195,7 @@ function doPost(e) {
     var sh = folha_();
     if (corpo.acao === 'ping') return json_({ ok: true, folha: NOME_FOLHA, registos: Math.max(0, sh.getLastRow() - 1), versao: VERSAO });
     if (corpo.acao === 'locais') return json_({ ok: true, locais: locais_() });
+    if (corpo.acao === 'visita') return json_(visita_(corpo.visita || {}));
     if (corpo.acao !== 'registar') return json_({ ok: false, erro: 'acao_desconhecida' });
 
     var r = corpo.registo || {};
@@ -182,6 +229,100 @@ function folha_() {
   var sh = livro_().getSheetByName(NOME_FOLHA);
   if (!sh) throw new Error('Folha em falta: corre configurar()');
   return sh;
+}
+
+/** Visita VCC. A entrada cria a linha; a saída ou a anulação completam a mesma linha. */
+function visita_(v) {
+  var falha = validarVisita_(v);
+  if (falha) return { ok: false, erro: 'dados_invalidos', detalhe: falha };
+  var ss = livro_(), sh = ss.getSheetByName(NOME_VISITAS), dt = ss.getSheetByName(NOME_DETALHE);
+  if (!sh || !dt) throw new Error('Folhas do VCC em falta: corre configurar()');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var linha = linhaDe_(sh, COLUNAS_VISITAS, v.id), atual = null;
+    if (linha) {
+      atual = {};
+      var vals = sh.getRange(linha, 1, 1, COLUNAS_VISITAS.length).getValues()[0];
+      COLUNAS_VISITAS.forEach(function (c, i) { atual[c[0]] = vals[i]; });
+      if (v.estado === 'aberta' || atual.estado !== 'Aberta') return { ok: true, id: v.id, ref: atual.ref, duplicado: true };
+    }
+    if (excedeLimite_()) return { ok: false, erro: 'limite' };
+
+    var ref = atual ? atual.ref : novaRef_(sh, v.caso), agora = new Date(), r = v.resumo || {}, reg = {};
+    COLUNAS_VISITAS.forEach(function (c) { if (r[c[0]] !== undefined) reg[c[0]] = r[c[0]]; });
+    ['caso', 'local', 'auxiliar', 'entrada', 'saida', 'versao_form', 'id'].forEach(function (k) { reg[k] = v[k]; });
+    reg.ref = ref;
+    reg.estado = { aberta: 'Aberta', fechada: 'Fechada', anulada: 'Anulada' }[v.estado];
+    reg.duracao_min = v.estado === 'fechada' ? minutos_(v.entrada, v.saida) : null;
+    var nova = COLUNAS_VISITAS.map(function (c) {
+      if (c[0] === 'aberta_em') return atual ? atual.aberta_em : agora;
+      if (c[0] === 'fechada_em') return v.estado === 'aberta' ? '' : agora;
+      return celula_(c, reg[c[0]]);
+    });
+
+    /* O detalhe entra antes de a linha ficar «Fechada»: se falhar a meio, o telemóvel repete e não duplica. */
+    if (v.estado === 'fechada' && v.itens.length && !linhaDe_(dt, COLUNAS_DETALHE, v.id)) {
+      var bloco = v.itens.map(function (x) {
+        x.ref = ref; x.caso = v.caso; x.id = v.id;
+        return COLUNAS_DETALHE.map(function (c) { return celula_(c, x[c[0]]); });
+      });
+      var ini = dt.getLastRow() + 1, falta = ini + bloco.length - 1 - dt.getMaxRows();
+      if (falta > 0) dt.insertRowsAfter(dt.getMaxRows(), falta + 200);
+      dt.getRange(ini, 1, bloco.length, COLUNAS_DETALHE.length).setValues(bloco);
+    }
+    if (linha) sh.getRange(linha, 1, 1, nova.length).setValues([nova]); else sh.appendRow(nova);
+    return { ok: true, id: v.id, ref: ref };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function minutos_(a, b) {
+  function t(s) { var m = s.match(/\d+/g); return Date.UTC(+m[0], +m[1] - 1, +m[2], +m[3], +m[4]); }
+  return Math.round((t(b) - t(a)) / 60000);
+}
+
+/** VCC-901-V03: a numeração é da folha, para dois telemóveis não darem a mesma. */
+function novaRef_(sh, caso) {
+  var n = 0, u = sh.getLastRow();
+  if (u > 1) sh.getRange(2, 1, u - 1, 1).getValues().forEach(function (l) {
+    var m = String(l[0]).match(/^(VCC-\d{3})-V(\d+)$/);
+    if (m && m[1] === caso) n = Math.max(n, +m[2]);
+  });
+  return caso + '-V' + (n < 9 ? '0' : '') + (n + 1);
+}
+
+function linhaDe_(sh, colunas, id) {
+  var u = sh.getLastRow();
+  if (u < 2) return 0;
+  var c = sh.getRange(2, indice_(colunas, 'id'), u - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
+  return c ? c.getRow() : 0;
+}
+
+function validarVisita_(v) {
+  var dh = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  function texto(x, max) { return typeof x === 'string' && x.trim() && x.length <= max; }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.id || '')) return 'id';
+  if (['aberta', 'fechada', 'anulada'].indexOf(v.estado) < 0) return 'estado';
+  if (!(VCC_SO_TESTE ? /^VCC-9\d\d$/ : /^VCC-\d{3}$/).test(v.caso || '')) return 'caso';
+  if (!texto(v.auxiliar, 80)) return 'auxiliar';
+  if (!texto(v.local, 80)) return 'local';
+  if (!dh.test(v.entrada || '')) return 'entrada';
+  if (v.estado === 'aberta') return null;
+  if (!dh.test(v.saida || '')) return 'saida';
+  var min = minutos_(v.entrada, v.saida);
+  if (min < 0 || min > 4320) return 'saida';
+  if (v.estado === 'anulada') return null;
+  if (!Array.isArray(v.itens) || v.itens.length > 400) return 'itens';
+  for (var i = 0; i < v.itens.length; i++) {
+    var x = v.itens[i] || {};
+    if (!/^\d{2}:\d{2}$/.test(x.hora || '') || !texto(x.cartao, 60) || !texto(x.pergunta, 80) || !texto(x.resposta, 200) || !/^[a-z]+\.[a-z]+(\.[a-z0-9_]+)?$/.test(x.codigo || '')) return 'itens';
+  }
+  var r = v.resumo || {};
+  for (var k in r) if (r[k] != null && typeof r[k] !== 'number' && (typeof r[k] !== 'string' || r[k].length > 600)) return 'resumo';
+  return null;
 }
 
 /** Projetos e locais escritos à mão na folha «Locais». É a única leitura que o endpoint devolve. */

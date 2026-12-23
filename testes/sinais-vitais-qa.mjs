@@ -97,6 +97,10 @@ verif("Navegação mostra secção com erro", await ev(`document.querySelector('
 
 // ---------- 2b. Local ----------
 verif("Validação pede o local", await ev(`!!document.querySelector('[data-f="local"].invalid')`));
+await ev(`localStorage.setItem("hcsv.local", JSON.stringify({p:"VCC", l:"Local Teste"})); atualizar(); 1`);
+verif("VCC escolhido: oferece a visita e trava sinais vitais", await ev(`!document.getElementById("btnVisita").hidden && validar().some(x => x.f === "local" && /VCC/.test(x.m))`));
+await ev(`localStorage.removeItem("hcsv.local"); atualizar(); 1`);
+verif("Fora do VCC, a visita não aparece", await ev(`document.getElementById("btnVisita").hidden`));
 await clica("#btnLocal"); await pausa(400); await foto("02b-local");
 await escreve("novoProj", "Centros"); await escreve("novoLoc", "Sala Azul"); await clica("#novoLocal"); await pausa(300);
 verif("Local escolhido fica lembrado e limpa o erro", await ev(`JSON.parse(localStorage.getItem("hcsv.local")).l === "Sala Azul" && !document.querySelector('[data-f="local"].invalid') && !document.getElementById("dlgLocal").open`));

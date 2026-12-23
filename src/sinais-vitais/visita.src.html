@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Registo da visita de apoio domiciliário.">
+<meta name="theme-color" content="#f2f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1517" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Rounds Go">
+<title>Visita · Rounds Go</title>
+<style>
+{{SV_CSS}}
+
+/* ---------- Visita ---------- */
+.ut small{overflow-wrap:anywhere}
+.teste{margin:12px 16px 0;padding:10px 14px;border-radius:12px;background:var(--warn-bg);font-size:15px;line-height:1.4}
+.fase{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:24px 20px 8px;margin:0;font:500 19px/1.2 var(--font-titulo);color:var(--strong)}
+.fase small{font:400 13px/1.2 var(--font-corpo);color:var(--text-2)}
+.ut .mais{font-size:22px;line-height:1}
+.vezes{display:inline-block;margin-left:7px;padding:2px 8px;border-radius:99px;background:var(--strong);color:var(--on-strong);font:700 13px/1.3 var(--font-corpo)}
+.perg{padding:18px 20px 0}
+.perg h3{margin:0 0 9px;font:700 16px/1.3 var(--font-corpo);color:var(--text)}
+.perg h3 small{font-weight:400;font-size:13px;color:var(--text-2);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:0;border-radius:13px;background:var(--surface);box-shadow:var(--shadow);min-height:46px;padding:6px 14px;font:700 15px/1.2 var(--font-corpo);color:var(--text)}
+.chips button[aria-pressed=true],.lk button[aria-pressed=true]{background:var(--strong);color:var(--on-strong)}
+.lk{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-radius:14px;padding:4px;box-shadow:var(--shadow)}
+.lk button{border:0;background:none;border-radius:11px;min-height:66px;padding:9px 1px;font:700 13px/1.2 var(--font-corpo);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:7px}
+.lk i{width:20px;height:20px;border-radius:50%;border:2px solid var(--strong);flex:none}
+.lk button[aria-pressed=true] i{background:var(--on-strong);border-color:var(--on-strong)}
+.cont{display:inline-flex;align-items:center;background:var(--surface);border-radius:14px;box-shadow:var(--shadow)}
+.cont button{border:0;background:none;width:56px;height:52px;font-size:26px;color:var(--strong)}
+.cont output{min-width:104px;text-align:center;font:500 20px/1 var(--font-titulo)}
+.barra{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:12px 16px 10px}
+.barra output{display:block;text-align:center;font:500 24px/1.2 var(--font-titulo);color:var(--strong);min-height:29px}
+.barra input{width:100%;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
+.barra input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--fill-2)}
+.barra input::-moz-range-track{height:8px;border-radius:4px;background:var(--fill-2)}
+.barra input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-12px;border-radius:50%;background:var(--strong);border:3px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.barra input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--strong);border:3px solid var(--surface);box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.barra.por input::-webkit-slider-thumb{opacity:0}.barra.por input::-moz-range-thumb{opacity:0}
+.barra .nums{display:flex;justify-content:space-between;padding:0 11px;font-size:14px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.barra .pontas{display:flex;justify-content:space-between;font-size:13px;color:var(--text-2);margin-top:4px}
+.perg textarea{width:100%;border:0;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:12px 14px;min-height:76px;font-size:17px;resize:vertical}
+.perg textarea+small{display:block;margin-top:5px;font-size:13px;color:var(--text-2)}
+.liga{margin:18px 16px 0;padding:12px 16px;border-radius:var(--r-md);background:var(--alert-bg);border:1px solid var(--alert-line);color:var(--alert-text);font-size:16px;line-height:1.4}
+.liga b{display:block}
+.falta{color:var(--alert-text)!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <img class="logo logo-pos" src="{{LOGO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
+    <img class="logo logo-neg" src="{{LOGO_NEGATIVO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
+    <span class="app-nome">Rounds Go</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="btnFila" type="button" hidden aria-label="Visitas por enviar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 .5 7.97"/><path d="M12 12v7m0 0-2.5-2.5M12 19l2.5-2.5"/></svg>
+      <span class="pend" id="filaN">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero"><h1 id="titulo">Visita</h1><p id="sub"></p></div>
+  <p class="teste" id="teste" hidden><b>Modo de teste.</b> Só aceita casos fictícios, de VCC-900 a VCC-999.</p>
+
+  <section id="ecraInicio" hidden>
+    <div class="card" style="margin-top:20px"><button class="loc" type="button" id="btnLocal"><span><small>VCC</small><b id="locNome"></b></span><i>Mudar</i></button></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row" id="rCaso"><label for="caso">Caso (só os três algarismos)</label><input type="text" id="caso" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="901"></div>
+      <div class="row" id="rAux"><label for="aux">O teu nome</label><input type="text" id="aux" maxlength="80" autocapitalize="words" autocomplete="off" placeholder="Nome de quem faz a visita"></div>
+    </div>
+    <div class="perg" id="recentes" hidden><h3>Últimos casos</h3><div class="chips" id="recentesC"></div></div>
+    <p class="foot" id="iniMsg" aria-live="polite">Não escrevas nomes nem moradas da pessoa cuidada ou da família.</p>
+    <div class="sheet-actions"><button class="btn primary block" type="button" id="btnIniciar">Iniciar visita</button></div>
+  </section>
+
+  <section id="ecraVisita" hidden>
+    <div id="cartoes"></div>
+    <div class="sheet-actions"><button class="btn danger block" type="button" id="btnAnular">Anular, foi aberta por engano</button></div>
+  </section>
+</main>
+
+<div class="bottombar" id="barra" hidden>
+  <div class="wrap">
+    <div class="bb-s" id="bbS" aria-live="polite"></div>
+    <button class="btn primary" type="button" id="btnFechar">Fechar visita</button>
+  </div>
+</div>
+
+<dialog class="sheet" id="dlgCartao" aria-labelledby="ctTitulo">
+  <div class="sheet-h"><h2 id="ctTitulo"></h2><button class="link" type="button" data-close>Cancelar</button></div>
+  <div class="sheet-b" id="ctCorpo"></div>
+</dialog>
+
+<dialog class="sheet" id="dlgFim" aria-labelledby="fimTitulo">
+  <div class="sheet-h"><h2 id="fimTitulo">Visita fechada</h2><button class="link" type="button" data-close>Fechar</button></div>
+  <div class="sheet-b"><div class="done"><h3 id="fimRef"></h3><p id="fimMsg"></p></div>
+    <div class="sheet-actions"><button class="btn primary block" type="button" data-close>Nova visita</button></div></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button type="button" id="toastB" hidden></button></div>
+
+<script>
+"use strict";
+var VERSAO = "{{VERSAO}}";
+var LIGACAO = {{LIGACAO_JSON}};
+/* Fase de teste: só casos fictícios. Muda-se aqui e em VCC_SO_TESTE no Code.gs. */
+var SO_TESTE = true;
+{{SV_COMUM_JS}}
+{{MODELO_JS}}
+MSG_ERRO.acao_desconhecida = "A folha ainda não aceita visitas: falta atualizar o recetor. A visita fica guardada aqui.";
+
+var V = sGet("l", K.visita, null), C = null, A = {};
+function hora() { return agoraLocal().slice(11); }
+function guardar() { sSet("l", K.visita, V); }
+
+/* ---------- Envio: entra na fila e só sai com a confirmação da folha ---------- */
+function filaV() { return sGet("l", K.filaV, []); }
+function setFilaV(a) { sSet("l", K.filaV, a.length ? a : null); mostrarFilaV(); }
+function mostrarFilaV() { var n = filaV().length; $("#btnFila").hidden = !n; $("#filaN").textContent = n; }
+var aEnviar = null, refs = {};
+function enviarV() {
+  var c = ligacao();
+  if (aEnviar) return aEnviar;
+  if (!c.url || !c.token || !filaV().length) return Promise.resolve({refs: {}, falha: null});
+  function proximo() {
+    var x = filaV()[0]; if (!x) return Promise.resolve();
+    return postar({token: c.token, acao: "visita", visita: x}, c).then(function (j) {
+      setFilaV(filaV().filter(function (y) { return !(y.id === x.id && y.estado === x.estado); }));
+      if (j.ref) { refs[x.id] = j.ref; if (V && V.id === x.id) { V.ref = j.ref; guardar(); desenhar(); } }
+      return proximo();
+    });
+  }
+  aEnviar = proximo().then(function () { aEnviar = null; return {refs: refs, falha: null}; }, function (e) { aEnviar = null; return {refs: refs, falha: e}; });
+  return aEnviar;
+}
+function porNaFila(estado, extra) {
+  var x = {id: V.id, estado: estado, caso: V.caso, local: V.local, auxiliar: V.aux, entrada: V.ent, versao_form: VERSAO};
+  Object.keys(extra || {}).forEach(function (k) { x[k] = extra[k]; });
+  setFilaV(filaV().concat([x]));
+  var antes = aEnviar;
+  return antes ? antes.then(enviarV) : enviarV();
+}
+$("#btnFila").addEventListener("click", function () {
+  enviarV().then(function (r) { toast(r.falha ? (r.falha.servidor ? MSG_ERRO[r.falha.message] || "A folha recusou a visita" : "Sem ligação. Segue sozinha quando a rede voltar") : "Tudo enviado"); });
+});
+
+/* ---------- Início ---------- */
+function casoOk(c) { return (SO_TESTE ? /^VCC-9\d\d$/ : /^VCC-\d{3}$/).test(c); }
+function iniciar() {
+  var c = "VCC-" + $("#caso").value.trim(), n = $("#aux").value.trim().replace(/\s+/g, " "), m = $("#iniMsg");
+  var e = !casoOk(c) ? (SO_TESTE && /^VCC-\d{3}$/.test(c) ? "Em modo de teste só entram casos fictícios, de 900 a 999." : "Escreve os três algarismos do caso.") : !n ? "Escreve o teu nome." : "";
+  m.textContent = e || "Não escrevas nomes nem moradas da pessoa cuidada ou da família."; m.classList.toggle("falta", !!e);
+  if (e) { (casoOk(c) ? $("#aux") : $("#caso")).focus(); return; }
+  V = {id: uuid(), caso: c, aux: n, local: local().l, ent: agoraLocal(), ev: {}};
+  guardar();
+  var cfg = sGet("l", K.cfg, {}); cfg.prof = n; sSet("l", K.cfg, cfg);
+  sSet("l", K.casos, [c].concat(sGet("l", K.casos, []).filter(function (x) { return x !== c; })).slice(0, 6));
+  porNaFila("aberta"); vib(15); desenhar(); window.scrollTo(0, 0);
+}
+function local() { var l = sGet("l", K.loc, null); return l && l.p && l.l ? l : null; }
+$("#btnIniciar").addEventListener("click", iniciar);
+$("#caso").addEventListener("input", function () { this.value = this.value.replace(/\D/g, ""); });
+$("#btnLocal").addEventListener("click", function () { location.href = "../?local=1"; });
+$("#recentesC").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { $("#caso").value = b.textContent.slice(4); $("#aux").focus({preventScroll: true}); } });
+
+/* ---------- Ecrã da visita ---------- */
+function desenhar() {
+  $("#teste").hidden = !SO_TESTE;
+  $("#ecraInicio").hidden = !!V; $("#ecraVisita").hidden = !V; $("#barra").hidden = !V;
+  mostrarFilaV();
+  if (!V) {
+    $("#titulo").textContent = "Visita"; $("#sub").textContent = "Apoio domiciliário";
+    $("#locNome").textContent = local() ? local().l : "Escolher local";
+    $("#aux").value = $("#aux").value || ligacao().prof;
+    var r = sGet("l", K.casos, []).filter(casoOk);
+    $("#recentes").hidden = !r.length; $("#recentesC").innerHTML = r.map(function (x) { return '<button type="button">' + esc(x) + "</button>"; }).join("");
+    return;
+  }
+  $("#titulo").textContent = V.caso;
+  $("#sub").textContent = V.local + " · entrada às " + V.ent.slice(11) + (V.ent.slice(0, 10) !== hojeISO() ? " de " + dataPT(V.ent.slice(0, 10)) : "") + (V.ref ? " · " + V.ref : "");
+  $("#cartoes").innerHTML = FASES.map(function (f) {
+    return '<h2 class="fase">' + f[1] + (f[2] ? "<small>" + f[2] + "</small>" : "") + '</h2><div class="card">' + CARTOES.filter(function (c) { return c.fase === f[0]; }).map(function (c) {
+      var e = V.ev[c.id] || [], u = e[e.length - 1], ok = u && !c.varios && completo(c.id, u.a, V);
+      return '<button class="ut" type="button" data-ct="' + c.id + '"><span><b>' + c.nome + (e.length > 1 ? '<span class="vezes">×' + e.length + "</span>" : "") + "</b><small>" +
+        (u ? (c.varios ? u.h + " · " : "") + esc(resumir(c.id, u.a, V)) : c.obrig ? "Obrigatório" : "Por registar") + '</small></span><i class="mais" aria-hidden="true">' + (ok ? "✓" : "+") + "</i></button>"; }).join("") + "</div>";
+  }).join("");
+  estadoBarra();
+}
+function faltam() { return CARTOES.filter(function (c) { return c.obrig && !(V.ev[c.id] && completo(c.id, V.ev[c.id][0].a, V)); }); }
+function estadoBarra() {
+  var n = CARTOES.reduce(function (s, c) { return s + (V.ev[c.id] || []).length; }, 0), m = motivos(V)[0];
+  $("#bbS").innerHTML = "<b>" + n + (n === 1 ? " registo" : " registos") + "</b>" + (m ? '<span class="al">' + (m[0] === 3 ? "112" : m[0] === 2 ? "Ligar ao Enfermeiro" : "Contar hoje ao Enfermeiro") + "</span>" : "Fica guardado neste telemóvel");
+}
+
+/* ---------- Cartão ---------- */
+function abrirCartao(id) {
+  C = CARTAO[id]; var e = V.ev[id];
+  A = !C.varios && e ? JSON.parse(JSON.stringify(e[0].a)) : {};
+  $("#ctTitulo").textContent = C.nome; desenharCartao(); abrir($("#dlgCartao")); $("#ctCorpo").scrollTop = 0;
+}
+function campoHTML(q) {
+  var v = A[q.id], id = 'data-q="' + q.id + '"';
+  if (q.tipo === "s" || q.tipo === "x") return '<div class="chips">' + q.op.map(function (o) { return '<button type="button" ' + id + ' data-op="' + esc(o) + '" aria-pressed="' + (q.tipo === "x" ? (v || []).indexOf(o) > -1 : v === o) + '">' + esc(o) + "</button>"; }).join("") + "</div>";
+  if (q.tipo === "l") return '<div class="lk">' + q.op.map(function (o) { return '<button type="button" ' + id + ' data-op="' + esc(o) + '" aria-pressed="' + (v === o) + '"><i></i>' + esc(o) + "</button>"; }).join("") + "</div>";
+  if (q.tipo === "n") return '<div class="cont"><button type="button" ' + id + ' data-passo="-1" aria-label="Menos">−</button><output>' + (v == null ? "–" : valor(q, v)) + '</output><button type="button" ' + id + ' data-passo="1" aria-label="Mais">+</button></div>';
+  if (q.tipo === "r") { var ns = []; for (var i = q.min; i <= q.max; i++) ns.push("<span>" + i + "</span>");
+    return '<div class="barra' + (v == null ? " por" : "") + '"><output>' + (v == null ? "–" : v) + '</output><input type="range" ' + id + ' min="' + q.min + '" max="' + q.max + '" step="1" value="' + (v == null ? q.min : v) + '" aria-label="' + esc(q.t) + '" aria-valuetext="' + (v == null ? "Por responder" : v + " de " + q.max) + '"><div class="nums" aria-hidden="true">' + ns.join("") + '</div><div class="pontas"><span>' + q.pontas[0] + "</span><span>" + q.pontas[1] + "</span></div></div>"; }
+  return '<textarea ' + id + ' maxlength="' + q.max + '" aria-label="' + esc(q.t) + '" placeholder="Opcional. Sem nomes.">' + esc(v || "") + "</textarea><small>" + (v || "").length + " de " + q.max + "</small>";
+}
+function avisoHTML() {
+  var x = escalada(C.id, A); if (!x) return "";
+  if (C.id === "saida") return '<p class="liga" role="alert"><b>Não saias ainda.</b>Liga ao Enfermeiro de Referência e segue a indicação.</p>';
+  return '<p class="liga" role="alert">' + (x[0] === 3 ? "<b>Liga 112 agora.</b>Fica junto da pessoa, se for seguro. Depois liga ao Enfermeiro de Referência." :
+    x[0] === 2 ? "<b>Liga ao Enfermeiro de Referência durante a visita.</b>Se piorar ou houver perigo de vida, liga 112." :
+    "<b>Conta hoje ao Enfermeiro de Referência.</b>Se houver perigo imediato, liga 112.") + (C.id === "queda" ? " Se a pessoa estiver no chão, não a levantes sem indicação." : "") + "</p>";
+}
+function temAlgo() { return visiveis(C.id, A, V).some(function (q) { return cheia(A[q.id]); }); }
+function desenharCartao() {
+  var e = V.ev[C.id] || [], h = "";
+  if (C.varios && e.length) h += '<div class="card">' + e.map(function (x, i) { return '<div class="ut"><span><b>' + x.h + "</b><small>" + esc(resumir(C.id, x.a, V)) + '</small></span><button class="link" type="button" data-del="' + i + '">Apagar</button></div>'; }).join("") + "</div>";
+  if (C.nota) h += '<p class="foot">' + C.nota + "</p>";
+  h += visiveis(C.id, A, V).map(function (q) { return '<div class="perg"><h3>' + esc(q.t) + (q.tipo === "x" ? "<small>Podes escolher várias</small>" : "") + "</h3>" + campoHTML(q) + "</div>"; }).join("");
+  h += avisoHTML();
+  h += '<div class="sheet-actions"><button class="btn primary block" type="button" id="ctGuardar"' + (temAlgo() ? "" : " disabled") + ">" + (C.varios && e.length ? "Juntar mais um" : "Guardar") + "</button></div>";
+  $("#ctCorpo").innerHTML = h;
+}
+function mudar(foco) {
+  /* respostas a perguntas que deixaram de se aplicar não ficam guardadas */
+  C.q.forEach(function (q) { if (q.id in A && visiveis(C.id, A, V).indexOf(q) < 0) delete A[q.id]; });
+  var b = $("#ctCorpo"), y = b.scrollTop; desenharCartao(); b.scrollTop = y;
+  if (foco) { var f = $$("[data-q]", b).filter(function (x) { return x.getAttribute("data-q") === foco.q && x.getAttribute("data-op") === foco.op && x.getAttribute("data-passo") === foco.p; })[0]; if (f) f.focus({preventScroll: true}); }
+}
+var SOZINHA = /^(Sem |Prefere)/;   // opções que excluem as outras
+$("#ctCorpo").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.id === "ctGuardar") { guardarCartao(); return; }
+  if (b.hasAttribute("data-del")) { V.ev[C.id].splice(+b.getAttribute("data-del"), 1); if (!V.ev[C.id].length) delete V.ev[C.id]; guardar(); desenhar(); desenharCartao(); return; }
+  var k = b.getAttribute("data-q"); if (!k) return;
+  var q = C.q.filter(function (x) { return x.id === k; })[0], o = b.getAttribute("data-op"), p = b.getAttribute("data-passo");
+  if (p) A[k] = A[k] == null ? q.ini : Math.min(q.max, Math.max(q.min, A[k] + p * q.passo));
+  else if (q.tipo === "x") {
+    var l = A[k] || [];
+    A[k] = l.indexOf(o) > -1 ? l.filter(function (x) { return x !== o; }) : SOZINHA.test(o) ? [o] : l.filter(function (x) { return !SOZINHA.test(x); }).concat([o]);
+  } else if (A[k] === o) delete A[k]; else A[k] = o;
+  mudar({q: k, op: o, p: p});
+});
+function lerBarra(t) {
+  var k = t.getAttribute("data-q"); A[k] = +t.value;
+  var x = t.closest(".barra"); x.classList.remove("por"); $("output", x).textContent = t.value; t.setAttribute("aria-valuetext", t.value + " de " + t.max); $("#ctGuardar").disabled = false;
+}
+$("#ctCorpo").addEventListener("input", function (e) {
+  var t = e.target;
+  if (t.type === "range") { lerBarra(t); return; }
+  A[t.getAttribute("data-q")] = t.value.trim(); t.nextElementSibling.textContent = t.value.length + " de " + t.maxLength; $("#ctGuardar").disabled = !temAlgo();
+});
+/* tocar no 1 não dispara «input», porque a barra já lá está: ler também ao levantar o dedo */
+$("#ctCorpo").addEventListener("pointerup", function (e) { if (e.target.type === "range") { var t = e.target; setTimeout(function () { lerBarra(t); }, 0); } });
+function guardarCartao() {
+  var x = {h: hora(), a: A};
+  if (C.varios) V.ev[C.id] = (V.ev[C.id] || []).concat([x]);
+  else { if (V.ev[C.id]) x.h = V.ev[C.id][0].h; V.ev[C.id] = [x]; }
+  guardar(); vib(10); fechar($("#dlgCartao")); desenhar();
+}
+$("#cartoes").addEventListener("click", function (e) { var b = e.target.closest("[data-ct]"); if (b) abrirCartao(b.getAttribute("data-ct")); });
+
+/* ---------- Fechar ou anular ---------- */
+function resumo() {
+  function a(id) { return V.ev[id] ? V.ev[id][0].a : {}; }
+  function n(id) { return (V.ev[id] || []).length; }
+  var q = a("queda"), t = a("ctempo"), s = a("saida");
+  return {recebido_por: a("entrada").c, info_inicio: a("entrada").p, ficou_com: s.c, info_fim: s.p, quedas: q.q === "Sim" ? (q.n || 1) : q.q === "Não" ? 0 : null, estado_pessoa: a("bem").b,
+    cuid_dormiu: a("cnoite").d, cuid_tempo: (t.o || []).join(", "), cuid_ajudou: t.v, cuid_sente: a("csente").h, cuid_preocupacao: a("csente").w,
+    n_eliminacao: n("elim"), n_posicionamento: n("pos"), n_alimentacao: n("alim"),
+    contactar: motivos(V).map(function (m) { return (m[0] === 3 ? "112" : m[0] === 2 ? "Durante a visita" : "No próprio dia") + ": " + m[1]; }).join("; "), enfermeiro: s.e, indicacao: s.i};
+}
+$("#btnFechar").addEventListener("click", function () {
+  var f = faltam();
+  if (f.length) {
+    $("#bbS").innerHTML = "<b>Falta</b>" + '<span class="al">' + f.map(function (c) { return c.nome.toLowerCase(); }).join(", ") + "</span>";
+    var b = $('[data-ct="' + f[0].id + '"]'); b.scrollIntoView({block: "center"}); b.focus({preventScroll: true}); vib([20, 40, 20]); return;
+  }
+  var id = V.id, ref = V.ref, caso = V.caso, saida = agoraLocal();
+  var p = porNaFila("fechada", {saida: saida, resumo: resumo(), itens: linhas(V)});
+  V = null; guardar(); desenhar(); window.scrollTo(0, 0);
+  $("#fimRef").textContent = ref || caso; $("#fimMsg").textContent = "Saída às " + saida.slice(11) + ". A enviar…";
+  abrir($("#dlgFim"));
+  p.then(function (r) {
+    var ainda = filaV().some(function (x) { return x.id === id; });
+    if (r.refs[id]) $("#fimRef").textContent = r.refs[id];
+    $("#fimMsg").textContent = "Saída às " + saida.slice(11) + ". " + (!ainda ? "Ficou na folha." : r.falha && r.falha.servidor ? MSG_ERRO[r.falha.message] || "A folha recusou a visita. Fica guardada aqui." : "Sem rede: fica guardada aqui e segue sozinha.");
+  });
+});
+$("#btnAnular").addEventListener("click", function () {
+  if (!confirm("Anular esta visita? O que registaste é apagado e a folha fica com a visita marcada como anulada.")) return;
+  porNaFila("anulada", {saida: agoraLocal()}); V = null; guardar(); desenhar(); window.scrollTo(0, 0); toast("Visita anulada");
+});
+
+/* ---------- Arranque ---------- */
+if (!V && !ehVCC(local())) location.replace("../?local=1");
+else {
+  desenhar(); enviarV();
+  window.addEventListener("online", enviarV);
+  setInterval(function () { if (filaV().length && navigator.onLine !== false) enviarV(); }, 60000);
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>

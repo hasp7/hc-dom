@@ -13,7 +13,7 @@ através de um Apps Script, e só depois de o dispositivo ser configurado com o 
 | Escala de Morse (isolada) | `/morse/` → `morse/index.html` |
 | Escala de Braden (isolada) | `/braden/` → `braden/index.html` |
 | Escala de Sobrecarga do Cuidador (Zarit) | `/esc-zarit/` → `esc-zarit/index.html` |
-| Registo de sinais vitais, glicemia e risco de queda | `/sinais-vitais/` → `sinais-vitais/index.html` |
+| Rounds Go: registo de sinais vitais, glicemia, risco de queda e visita | `/sinais-vitais/` → `sinais-vitais/index.html` |
 
 ## Estrutura
 
@@ -120,7 +120,10 @@ Testado em Chromium headless com dados fictícios: 7 páginas A4, sem erros de J
 Pages servido a partir da branch `gh-pages`, pasta raiz. O `.nojekyll` garante que os ficheiros
 são servidos tal como estão.
 
-# Registo de sinais vitais, glicemia e risco de queda
+# Rounds Go: registo de sinais vitais, glicemia e risco de queda
+
+Chamava-se «Sinais vitais» até à v1.3.0. O nome mudou no que se vê; o endereço `/sinais-vitais/` e as pastas
+ficaram iguais, para não partir atalhos.
 
 Formulário mobile-first (`/sinais-vitais/`) para registar numa visita: tensão arterial, FC, FR, SpO₂
 (com O₂ suplementar e débito), temperatura, dor 0–10, glicemia capilar com **momento** (jejum,
@@ -148,6 +151,10 @@ nascimento: junta registos da mesma pessoa, mas não anonimiza e muda se o nome 
 | `src/sinais-vitais/ligacao.json` | **Ligação de fábrica**: URL `/exec` do Apps Script e código de acesso, embebidos no build |
 | `src/sinais-vitais/sw.src.js`, `manifest.webmanifest`, `icons/` | App instalável que abre sem rede |
 | `src/sinais-vitais/apps-script/Code.gs` | Recetor em Google Apps Script |
+| `src/sinais-vitais/visita.src.html` e `visita-modelo.js` | Página da visita VCC e o seu modelo (cartões, perguntas, avisos) |
+| `src/sinais-vitais/comum.js` | O que as duas páginas partilham (ligação, envio, folhas) |
+| `src/sinais-vitais/terminologia-vcc.csv` | Um código por resposta e a coluna SNOMED CT, **por preencher e validar**. Gera-se com `node src/sinais-vitais/terminologia.mjs`, que mantém o que já lá estiver |
+| `testes/visita-qa.mjs` | Visita completa no browser, contra o `Code.gs` com a folha simulada |
 | `testes/apps-script-teste.mjs` | Corre o `Code.gs` fora da Google, com uma folha simulada |
 | `testes/sinais-vitais-qa.mjs` | QA em Chromium headless (fluxo completo, fila sem rede, token errado, modo escuro) |
 
@@ -155,7 +162,7 @@ O `build.py` gera `sinais-vitais/index.html` e copia service worker, manifest e 
 **Subir `VERSAO_SV`** em cada alteração, para os telemóveis trocarem a cache.
 
 ```
-python3 build.py && node testes/apps-script-teste.mjs && node testes/sinais-vitais-qa.mjs
+python3 build.py && node testes/apps-script-teste.mjs && node testes/visita-qa.mjs && node testes/sinais-vitais-qa.mjs
 ```
 
 ## Instalar o recetor (uma vez)
@@ -188,6 +195,19 @@ O registo entra primeiro numa fila local e só sai dela depois de a folha confir
 rede, segue sozinho quando a ligação voltar, ou quando o formulário se reabrir. Cada registo tem um
 ID e a folha ignora duplicados. Se a folha não estiver disponível, **Definições → Descarregar em
 CSV** exporta os pendentes (separador `;`).
+
+## Visita da Auxiliar no VCC (v1.4.0, só para teste)
+
+Quando o projeto lembrado é o VCC, o telemóvel abre `sinais-vitais/visita/`. A entrada segue logo para a folha
+«Visitas VCC»; a saída completa a mesma linha e escreve uma linha por resposta em «Detalhe VCC». Sem rede,
+espera no telemóvel. A referência (`VCC-901-V01`) é dada pela folha.
+
+- **Só casos fictícios**, de VCC-900 a VCC-999: há uma trava na página (`SO_TESTE`) e outra no recetor
+  (`VCC_SO_TESTE`). As duas mudam-se em conjunto, e só por decisão da HC.
+- O caso vai por código, sem nome nem data de nascimento. Os textos livres são curtos e pedem que não se escrevam nomes.
+- A Auxiliar regista factos. Os avisos dizem a quem ligar; não interpretam nem são escalas.
+- As perguntas ao cuidador são de acompanhamento, não um instrumento validado.
+- A Zarit de 3 perguntas não está implementada: faltam os itens originais, a versão portuguesa e a licença.
 
 ## Privacidade (RGPD)
 

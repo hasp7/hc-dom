@@ -1,7 +1,7 @@
 {
-  "name": "HC · Sinais vitais",
-  "short_name": "Sinais vitais",
-  "description": "Registo de sinais vitais, glicemia e risco de queda.",
+  "name": "HC · Rounds Go",
+  "short_name": "Rounds Go",
+  "description": "Registo rápido no telemóvel: sinais vitais, glicemia, risco de queda e visita.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
