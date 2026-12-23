@@ -152,6 +152,7 @@ nascimento: junta registos da mesma pessoa, mas não anonimiza e muda se o nome 
 | `src/sinais-vitais/sw.src.js`, `manifest.webmanifest`, `icons/` | App instalável que abre sem rede |
 | `src/sinais-vitais/apps-script/Code.gs` | Recetor em Google Apps Script |
 | `src/sinais-vitais/visita.src.html` e `visita-modelo.js` | Página da visita VCC e o seu modelo (cartões, perguntas, avisos) |
+| `src/sinais-vitais/tema.js` | Botão claro/escuro do Rounds Go. Sem escolha, segue o telemóvel; a escolha vale para todas as páginas do site |
 | `src/sinais-vitais/comum.js` | O que as duas páginas partilham (ligação, envio, folhas) |
 | `src/sinais-vitais/terminologia-vcc.csv` | Um código por resposta e a coluna SNOMED CT, **por preencher e validar**. Gera-se com `node src/sinais-vitais/terminologia.mjs`, que mantém o que já lá estiver |
 | `testes/visita-qa.mjs` | Visita completa no browser, contra o `Code.gs` com a folha simulada |
