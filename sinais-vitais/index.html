@@ -162,7 +162,6 @@ button{cursor:pointer}
 .card{background:var(--surface);border-radius:var(--r-lg);margin:0 16px;box-shadow:var(--shadow);overflow:hidden}
 .row{position:relative;padding:10px 16px 11px;min-height:60px;display:flex;flex-direction:column;justify-content:center}
 .row+.row{border-top:.5px solid var(--line)}
-.row+.row::before{content:none}
 .row>label,.row>.lbl{font-size:13px;line-height:1.2;color:var(--text-2);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
 .row input[type=text],.row input[type=date],.row input[type=datetime-local],.row input[type=url],.row input[type=password],.row textarea{
   width:100%;border:0;background:transparent;padding:2px 0;font-size:17px;min-height:30px;-webkit-appearance:none;appearance:none;border-radius:0}
@@ -172,9 +171,9 @@ button{cursor:pointer}
 .row textarea{resize:vertical;min-height:88px;line-height:1.45}
 .row input:focus-visible,.row textarea:focus-visible{outline:none}
 /* moldura e seleção recolhidas 4px e com o canto do cartão (18-4): não são cortadas em nenhuma posição da lista */
-.row:has(input:focus-visible,textarea:focus-visible,select:focus-visible)::after,.row.invalid::after,.loc:focus-visible::after,.ut:focus-visible::after{
+.row:has(input:focus-visible,textarea:focus-visible,select:focus-visible)::after,.row.invalid::after,div.invalid:has(>.loc)::after,.loc:focus-visible::after,.ut:focus-visible::after{
   content:"";position:absolute;inset:4px;border-radius:14px;border:2px solid var(--focus);pointer-events:none}
-.row.invalid:not(:focus-within)::after{border-color:var(--alert-text)}
+.row.invalid:not(:focus-within)::after,div.invalid:has(>.loc)::after{border-color:var(--alert-text)}
 .row.split{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .row.split>label{margin:0;font-size:17px;color:var(--text)}
 .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;background:var(--fill);font-size:13px;color:var(--text-2);font-weight:700}
@@ -182,7 +181,9 @@ button{cursor:pointer}
 .err::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;margin-top:7px}
 [aria-invalid="true"]{caret-color:var(--alert-text)}
 .tile.invalid,.card.invalid{box-shadow:inset 0 0 0 2px var(--alert-text)}
-.row.invalid{background:var(--alert-bg)}
+.row.invalid,div.invalid:has(>.loc){position:relative;isolation:isolate}
+.row.invalid::before,div.invalid:has(>.loc)::before{content:"";position:absolute;inset:4px;border-radius:14px;background:var(--alert-bg);z-index:-1}
+.loc+.err{margin:0;padding:0 16px 12px}
 
 /* ---------- Mosaicos de sinais vitais ---------- */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px}
