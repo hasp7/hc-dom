@@ -73,4 +73,5 @@ await p.fill("#caso", "902"); await p.click("#btnIniciar"); await p.click("#btnA
 verif("Anular deixa a visita marcada", W.d.at(-1)[7] === "Anulada");
 await p.goto(URLV); await p.waitForURL("**/visita/"); verif("Com o VCC lembrado, abre logo na visita", true);
 await p.click("#btnLocal"); await p.waitForSelector("#dlgLocal[open]"); verif("«Mudar» volta à escolha do local", true);
+verif("O nome da aplicação é Rounds Go", (await p.title()).endsWith("Rounds Go") && await p.isVisible(".app-nome")); await p.keyboard.press("Escape"); await foto("09-vitais");
 await b.close(); srv.close(); console.log("Capturas em", OUT); process.exit(falhas ? 1 : 0);

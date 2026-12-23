@@ -9,14 +9,14 @@
 <meta name="theme-color" content="#0b1517" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sinais vitais">
+<meta name="apple-mobile-web-app-title" content="Rounds Go">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<title>Sinais vitais · HC</title>
+<title>Sinais vitais · Rounds Go</title>
 <style>
 @font-face{font-family:"Montserrat";font-style:normal;font-weight:300 700;font-display:swap;src:url("{{FONT_MONTSERRAT}}") format("woff2")}
 @font-face{font-family:"Lato";font-style:normal;font-weight:400;font-display:swap;src:url("{{FONT_LATO_400}}") format("woff2")}
@@ -97,6 +97,7 @@ button{cursor:pointer}
 .pend{font:700 13px/1 var(--font-corpo);color:var(--alert-text)}
 
 /* ---------- Cabeçalho ---------- */
+.app-nome{font:500 16px/1 var(--font-titulo);color:var(--strong);white-space:nowrap;margin-left:10px}
 .hero{padding:6px 20px 2px}
 .hero h1{font:300 34px/1.12 var(--font-titulo);letter-spacing:-.01em;color:var(--strong);margin:0}
 .hero p{margin:4px 0 0;color:var(--text-2);font-size:15px}
@@ -358,6 +359,7 @@ select.sel{width:100%;border:0;background:transparent;font-size:17px;min-height:
   <div class="wrap">
     <img class="logo logo-pos" src="{{LOGO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
     <img class="logo logo-neg" src="{{LOGO_NEGATIVO_RECORTADO}}" alt="HC Healthcare &amp; Innovation">
+    <span class="app-nome">Rounds Go</span>
     <span class="spacer"></span>
     <button class="icon-btn" id="btnFila" type="button" hidden aria-label="Registos por enviar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 .5 7.97"/><path d="M12 12v7m0 0-2.5-2.5M12 19l2.5-2.5"/></svg>

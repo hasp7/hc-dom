@@ -13,7 +13,7 @@ através de um Apps Script, e só depois de o dispositivo ser configurado com o 
 | Escala de Morse (isolada) | `/morse/` → `morse/index.html` |
 | Escala de Braden (isolada) | `/braden/` → `braden/index.html` |
 | Escala de Sobrecarga do Cuidador (Zarit) | `/esc-zarit/` → `esc-zarit/index.html` |
-| Registo de sinais vitais, glicemia e risco de queda | `/sinais-vitais/` → `sinais-vitais/index.html` |
+| Rounds Go: registo de sinais vitais, glicemia, risco de queda e visita | `/sinais-vitais/` → `sinais-vitais/index.html` |
 
 ## Estrutura
 
@@ -120,7 +120,10 @@ Testado em Chromium headless com dados fictícios: 7 páginas A4, sem erros de J
 Pages servido a partir da branch `gh-pages`, pasta raiz. O `.nojekyll` garante que os ficheiros
 são servidos tal como estão.
 
-# Registo de sinais vitais, glicemia e risco de queda
+# Rounds Go: registo de sinais vitais, glicemia e risco de queda
+
+Chamava-se «Sinais vitais» até à v1.3.0. O nome mudou no que se vê; o endereço `/sinais-vitais/` e as pastas
+ficaram iguais, para não partir atalhos.
 
 Formulário mobile-first (`/sinais-vitais/`) para registar numa visita: tensão arterial, FC, FR, SpO₂
 (com O₂ suplementar e débito), temperatura, dor 0–10, glicemia capilar com **momento** (jejum,
