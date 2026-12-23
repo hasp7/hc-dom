@@ -398,6 +398,7 @@ select.sel{width:100%;border:0;background:transparent;font-size:17px;min-height:
     <div class="card" style="margin-bottom:12px">
       <div data-f="local"><button class="loc" type="button" id="btnLocal"><span><small id="locProj">Onde estás</small><b id="locNome">Escolher local</b></span><i id="locAcao">Escolher</i></button></div>
       <button class="loc" type="button" id="btnLista" hidden><span><b>Escolher utente</b><small id="listaN"></small></span><i>Abrir</i></button>
+      <button class="loc" type="button" id="btnVisita" hidden><span><b>Visita da Auxiliar</b><small>No VCC regista-se a visita, não sinais vitais</small></span><i>Abrir</i></button>
     </div>
     <div class="card">
       <div class="row" data-f="utente_nome">
@@ -698,30 +699,8 @@ var INFO = {
     f: ["American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes — secções 6 (Objetivos glicémicos e hipoglicemia) e 13 (Pessoas idosas). Diabetes Care, suplemento anual."]}
 };
 
-/* ---------- Utilitários ---------- */
-function $(s, r) { return (r || document).querySelector(s); }
-function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+{{SV_COMUM_JS}}
 var F = document.getElementById("f");
-function store(kind) { try { return kind === "s" ? window.sessionStorage : window.localStorage; } catch (e) { return null; } }
-function sGet(kind, k, d) { try { var st = store(kind); var v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-function sSet(kind, k, v) { try { var st = store(kind); if (!st) return false; if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-var K = { cfg: "hcsv.cfg", fila: "hcsv.fila", rasc: "hcsv.rascunho", loc: "hcsv.local", locs: "hcsv.locais", ut: "hcsv.utentes" };
-/* ligação efetiva: a que o dispositivo tiver alterado, senão a de fábrica */
-function ligacao() { var c = sGet("l", K.cfg, {}); return {url: c.url || LIGACAO.url || "", token: c.token || LIGACAO.token || "", prof: c.prof || ""}; }
-function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
-function pad(n) { return (n < 10 ? "0" : "") + n; }
-function agoraLocal() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-function hojeISO() { return agoraLocal().slice(0, 10); }
-function fmt(v, dec) { if (v == null || isNaN(v)) return "—"; return Number(v).toLocaleString("pt-PT", {minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0}); }
-function dataPT(iso) { if (!iso) return ""; var p = iso.split("T"), d = p[0].split("-"); return d[2] + "/" + d[1] + "/" + d[0] + (p[1] ? ", " + p[1].slice(0, 5) : ""); }
-function uuid() {
-  if (window.crypto && crypto.randomUUID) { try { return crypto.randomUUID(); } catch (e) {} }
-  var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
-  var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
-  return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
-}
-function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
-var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 /* ---------- Local lembrado e lista de utentes (só neste telemóvel) ----------
    O local fica escolhido até alguém o mudar. A lista forma-se com os registos feitos aqui: o recetor
@@ -971,6 +950,7 @@ function validar() {
   var e = [];
   function add(f, m) { e.push({f: f, m: m}); }
   if (!local()) add("local", "Escolhe onde estás. Fica lembrado para os registos seguintes.");
+  else if (ehVCC(local())) add("local", "No VCC regista-se a visita. Abre a visita ou muda de local.");
   var nome = txt("utente_nome");
   if (!nome) add("utente_nome", "Indica o nome do utente."); else if (nome.length < 3 || !/\s/.test(nome)) add("utente_nome", "Escreve o nome completo (nome e apelido).");
   var dn = txt("utente_data_nasc");
@@ -1135,14 +1115,6 @@ if ("IntersectionObserver" in window) {
 }
 
 /* ---------- Folhas ---------- */
-function abrir(d) { if (d.open) return; if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
-function fechar(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
-$$("dialog").forEach(function (d) {
-  d.addEventListener("click", function (e) {
-    if (e.target.hasAttribute("data-close")) fechar(d);
-    if (e.target === d) { var rc = d.getBoundingClientRect(); if (e.clientY < rc.top || e.clientY > rc.bottom || e.clientX < rc.left || e.clientX > rc.right) fechar(d); }
-  });
-});
 $$("[data-info]").forEach(function (b) {
   b.addEventListener("click", function () {
     var i = INFO[b.getAttribute("data-info")];
@@ -1153,22 +1125,12 @@ $$("[data-info]").forEach(function (b) {
   });
 });
 
-/* ---------- Toast ---------- */
-var toastT;
-function toast(msg, acao, fn) {
-  var t = $("#toast"), b = $("#toastB");
-  $("#toastT").textContent = msg; b.hidden = !acao;
-  if (acao) { b.textContent = acao; b.onclick = function () { t.classList.remove("show"); fn(); }; }
-  t.classList.add("show"); clearTimeout(toastT);
-  toastT = setTimeout(function () { t.classList.remove("show"); }, acao ? 6000 : 2800);
-}
-
 /* ---------- Local e utentes: ecrãs ---------- */
 function mostrarLocal() {
   var l = local(), n = doLocal().length, f = porRegistar().length;
   $("#locProj").textContent = l ? l.p : "Onde estás"; $("#locNome").textContent = l ? l.l : "Escolher local";
   $("#locAcao").textContent = l ? "Mudar" : "Escolher";
-  $("#btnLista").hidden = !n;
+  $("#btnLista").hidden = !n || ehVCC(l); $("#btnVisita").hidden = !ehVCC(l);
   $("#listaN").textContent = f ? f + " por registar hoje" : "Todos registados hoje";
 }
 function locaisConhecidos() {
@@ -1194,10 +1156,12 @@ function abrirLocal() {
 function usarLocal(p, l) {
   var troca = local() && (local().p !== p || local().l !== l);
   sSet("l", K.loc, {p: p, l: l}); fechar($("#dlgLocal"));
+  if (ehVCC(local())) { location.href = "visita/"; return; }
   atualizar();
   if (troca && !txt("utente_nome") && doLocal().length) abrirLista();
 }
 $("#btnLocal").addEventListener("click", abrirLocal);
+$("#btnVisita").addEventListener("click", function () { location.href = "visita/"; });
 $("#locLista").addEventListener("click", function (e) { var b = e.target.closest("[data-loc]"); if (b) { var x = locaisConhecidos()[+b.getAttribute("data-loc")]; usarLocal(x[0], x[1]); } });
 $("#novoLocal").addEventListener("click", function () {
   var p = $("#novoProj").value.trim(), l = $("#novoLoc").value.trim();
@@ -1293,14 +1257,6 @@ function mostrarFila() {
   $("#cfgFilaN").textContent = n;
   var cfg = ligacao(); $("#banner").hidden = !!(cfg.url && cfg.token);
 }
-function postar(corpo, cfg) {
-  var ctl = "AbortController" in window ? new AbortController() : null;
-  var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
-  return fetch(cfg.url, {method: "POST", body: JSON.stringify(corpo), headers: {"Content-Type": "text/plain;charset=utf-8"}, redirect: "follow", signal: ctl ? ctl.signal : undefined})
-    .then(function (res) { clearTimeout(to); return res.json(); })
-    .then(function (j) { if (!j || !j.ok) { var er = new Error((j && j.erro) || "resposta_invalida"); er.servidor = true; throw er; } return j; },
-          function (err) { clearTimeout(to); throw err; });
-}
 var aEnviar = false;
 function enviarFila() {
   var cfg = ligacao();
@@ -1316,12 +1272,6 @@ function enviarFila() {
   return proximo().then(function () { aEnviar = false; return {enviados: enviados, falha: null}; },
                         function (err) { aEnviar = false; return {enviados: enviados, falha: err}; });
 }
-var MSG_ERRO = {
-  nao_autorizado: "O código de acesso não foi aceite. Confirma-o nas definições.",
-  dados_invalidos: "A folha recusou o registo por ter dados inválidos.",
-  resposta_invalida: "A folha respondeu de forma inesperada. Confirma o endereço.",
-  limite: "A folha recebeu demasiados registos seguidos. O registo segue sozinho daqui a pouco."
-};
 function submeter(reg, btn) {
   /* o registo entra primeiro na fila: nunca se perde, mesmo que a página feche a meio */
   var f = fila(); f.push(reg); setFila(f);
@@ -1430,7 +1380,8 @@ $("#cfgEsquecer").addEventListener("click", function () {
 
 /* ---------- Arranque ---------- */
 (function arranque() {
-  var r0 = sGet("s", K.rasc, null);
+  var r0 = sGet("s", K.rasc, null), mudar = /[?&]local=1/.test(location.search);
+  if (ehVCC(local()) && !mudar && !(r0 && temConteudo(r0))) { location.replace("visita/"); return; }
   limparForm();
   if (r0 && temConteudo(r0)) {
     aplicar(r0); sSet("s", K.rasc, r0); atualizar();
@@ -1441,7 +1392,8 @@ $("#cfgEsquecer").addEventListener("click", function () {
   window.addEventListener("online", function () { enviarFila().then(function (r) { if (r.enviados) toast(r.enviados === 1 ? "1 registo pendente enviado" : r.enviados + " registos pendentes enviados"); }); });
   setInterval(function () { if (fila().length && navigator.onLine !== false) enviarFila(); }, 60000);
   buscarLocais();
-  if (local() && doLocal().length && !txt("utente_nome")) abrirLista();
+  if (mudar) { history.replaceState(null, "", "./"); abrirLocal(); }
+  else if (local() && doLocal().length && !txt("utente_nome")) abrirLista();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
 </script>

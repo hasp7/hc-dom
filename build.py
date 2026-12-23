@@ -31,7 +31,7 @@ EMBEBER = {
 }
 
 SV = SRC / "sinais-vitais"
-VERSAO_SV = "1.3.0"  # subir a cada alteração: muda o nome da cache do service worker
+VERSAO_SV = "1.4.0"  # subir a cada alteração: muda o nome da cache do service worker
 
 
 def ligacao_sv() -> str:
@@ -50,6 +50,11 @@ def ligacao_sv() -> str:
     if token and not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
         raise SystemExit("erro: ligacao.json — token com formato inesperado")
     return json.dumps({"url": url, "token": token})
+
+def css_sv() -> str:
+    """A visita usa o mesmo estilo do registo de sinais vitais, tirado da própria página."""
+    return (SV / "sv.src.html").read_text(encoding="utf-8").split("<style>", 1)[1].split("</style>", 1)[0]
+
 
 ESCALAS_JS = SRC / "shared" / "escalas.js"
 
@@ -127,9 +132,15 @@ PAGINAS = [
     ),
     dict(
         template=SV / "sv.src.html",
-        scripts={"{{ESCALAS_JS}}": ESCALAS_JS},
+        scripts={"{{SV_COMUM_JS}}": SV / "comum.js", "{{ESCALAS_JS}}": ESCALAS_JS},
         textos={"{{VERSAO}}": VERSAO_SV, "{{LIGACAO_JSON}}": ligacao_sv()},
         saida=RAIZ / "sinais-vitais" / "index.html",
+    ),
+    dict(
+        template=SV / "visita.src.html",
+        scripts={"{{SV_COMUM_JS}}": SV / "comum.js", "{{MODELO_JS}}": SV / "visita-modelo.js"},
+        textos={"{{SV_CSS}}": css_sv(), "{{VERSAO}}": VERSAO_SV, "{{LIGACAO_JSON}}": ligacao_sv()},
+        saida=RAIZ / "sinais-vitais" / "visita" / "index.html",
     ),
 ]
 
