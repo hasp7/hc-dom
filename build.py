@@ -31,7 +31,7 @@ EMBEBER = {
 }
 
 SV = SRC / "sinais-vitais"
-VERSAO_SV = "1.5.1"  # subir a cada alteração: muda o nome da cache do service worker
+VERSAO_SV = "1.5.2"  # subir a cada alteração: muda o nome da cache do service worker
 
 
 def ligacao_sv() -> str:

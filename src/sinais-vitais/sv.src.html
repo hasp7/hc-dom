@@ -703,11 +703,12 @@ var INFO = {
     f: MORSE_INFO.fontes},
   tug: {t: "Timed Up and Go", h: [
     ["Como aplicar", "Cadeira com braços e encosto, encostada à parede. Marca 3 metros no chão a partir da frente da cadeira. A pessoa começa sentada, costas apoiadas, com o calçado e o auxiliar de marcha habituais. Ao sinal «vamos», levanta-se, caminha até à marca ao seu ritmo normal e seguro, dá a volta, regressa e senta-se. O tempo para quando as costas voltam a tocar no encosto."],
-    ["Leitura", "Abaixo de 12 segundos não indica risco aumentado; a partir de 12 segundos, o risco de queda está aumentado (critério do programa STEADI). Tempos de 30 segundos ou mais associam-se a dependência na mobilidade (Podsiadlo & Richardson, 1991). Observa também a marcha: passos curtos, instabilidade, uso de apoios."],
+    ["Leitura", "Abaixo de 12 segundos não indica risco aumentado; a partir de 12 segundos há risco de queda (critério do programa STEADI). A partir de 15 segundos, a leitura passa a alto risco: é uma opção desta ferramenta, próxima do corte de mais de 15 segundos das World Falls Guidelines, que avisam que a evidência é mista. Tempos de 30 segundos ou mais associam-se a dependência na mobilidade (Podsiadlo & Richardson, 1991). Observa também a marcha: passos curtos, instabilidade, uso de apoios."],
     ["Segurança", "Fica perto da pessoa durante todo o teste. Se não for seguro, não realizes e regista o motivo."]],
     f: ["Podsiadlo D, Richardson S. The timed “Up & Go”: a test of basic functional mobility for frail elderly persons. Journal of the American Geriatrics Society. 1991;39(2):142–148. doi:10.1111/j.1532-5415.1991.tb01616.x",
         "Centers for Disease Control and Prevention. STEADI — Assessment: Timed Up & Go (TUG). 2017.",
-        "Shumway-Cook A, Brauer S, Woollacott M. Predicting the probability for falls in community-dwelling older adults using the Timed Up & Go Test. Physical Therapy. 2000;80(9):896–903. doi:10.1093/ptj/80.9.896"]},
+        "Shumway-Cook A, Brauer S, Woollacott M. Predicting the probability for falls in community-dwelling older adults using the Timed Up & Go Test. Physical Therapy. 2000;80(9):896–903. doi:10.1093/ptj/80.9.896",
+        "Montero-Odasso M, van der Velde N, Martin FC, et al. World guidelines for falls prevention and management for older adults: a global initiative. Age and Ageing. 2022;51(9):afac205. doi:10.1093/ageing/afac205"]},
   glic: {t: "Sobre a glicemia", h: [
     ["Hipoglicemia", "Abaixo de 70 mg/dL é hipoglicemia, e abaixo de 54 é hipoglicemia grave (clinicamente significativa). É a única leitura que o formulário faz da glicemia. Em quem faz insulina ou ADO, aplica o protocolo de hipoglicemia."],
     ["Alvos", "O formulário não compara o valor com alvos. São individualizados, sobretudo em pessoas idosas, frágeis ou com várias doenças: segue o que estiver definido no plano do utente."]],
@@ -815,7 +816,7 @@ function r(n, t) { return {n: n, t: t}; }
 var MEDIDO = r("", "Registado");
 var CL = {
   dor: function (v) { return v === 0 ? r(OK, "Sem dor") : v <= 3 ? r(OK, "Dor ligeira") : v <= 6 ? r(AT, "Dor moderada") : r(AL, "Dor intensa"); },
-  tug: function (v) { return v >= 30 ? r(AL, "Mobilidade dependente (≥ 30 s)") : v >= 12 ? r(AT, "Risco de queda aumentado (≥ 12 s)") : r(OK, "Sem risco aumentado (< 12 s)"); }
+  tug: function (v) { return v >= 30 ? r(AL, "Mobilidade dependente (≥ 30 s)") : v >= 15 ? r(AL, "Alto risco de queda (≥ 15 s)") : v >= 12 ? r(AT, "Risco de queda (12 a 14,9 s)") : r(OK, "Sem risco aumentado (< 12 s)"); }
 };
 function glicClass(v, perfil) {
   var ins = /insulin|ADO/.test(perfil || "");
