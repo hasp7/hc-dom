@@ -134,8 +134,14 @@ verif("Morse total 65: categoria da escala, sem alerta", (await ev(`document.get
 await clica("#swGo"); await pausa(1300); await clica("#swGo");
 const tug = await ev(`document.getElementById("tug_segundos").value`);
 verif("Cronómetro preenche o TUG", /^1,[2-4]$/.test(tug), tug);
+for (const [v, n, t] of [["11,9", "ok", /sem risco/i], ["12", "at", /^risco de queda/i], ["14,9", "at", /^risco de queda/i], ["15", "al", /alto risco/i], ["30", "al", /dependente/i]]) {
+  await escreve("tug_segundos", v);
+  const lido = await ev(`(e => e.dataset.n + "|" + e.textContent.trim())(document.querySelector('[data-st="tug"]'))`);
+  verif("TUG " + v + " s → " + n, lido.startsWith(n + "|") && t.test(lido.split("|")[1]), lido);
+}
+await escreve("tug_segundos", "17,4"); await foto("03-tug-alto-risco");
 await escreve("tug_segundos", "14,2"); await escolhe("tug_auxiliar", "Bengala/canadiana");
-verif("TUG 14,2 → risco aumentado", await ev(`document.querySelector('[data-st="tug"]').dataset.n`) === "at");
+verif("TUG 14,2 → risco de queda", await ev(`document.querySelector('[data-st="tug"]').dataset.n`) === "at");
 await escreve("observacoes", "Medição após pequeno-almoço tardio? Confirmado jejum de 10 h.");
 await ev(`window.scrollTo(0,0)`); await pausa(300);
 await foto("03-preenchido-topo");
@@ -178,7 +184,7 @@ await clica("#cfgGuardar"); await pausa(900);
 verif("Ao guardar, a fila pendente é enviada", await ev(`JSON.parse(localStorage.getItem("hcsv.fila")||"[]").length === 0 && window.__enviados.length === 1`));
 verif("Banner escondido depois de configurar", await ev(`document.getElementById("banner").hidden`));
 const reg = await ev(`window.__enviados[0]`);
-verif("Registo enviado tem as colunas esperadas", reg && reg.morse_total === 65 && reg.temperatura === 36.8 && reg.glicemia === 142 && reg.tug_segundos === 14.2 && reg.dor === 4 && reg.mo_hist === 25 && /^TUG 14,2/.test(reg.alertas) && !reg.alertas.includes(";") && reg.ta_classe === "" && reg.dor_classe === "Dor moderada" && /aumentado/.test(reg.tug_classe) && /alto risco/i.test(reg.morse_classe), JSON.stringify(reg).slice(0, 200) + "…");
+verif("Registo enviado tem as colunas esperadas", reg && reg.morse_total === 65 && reg.temperatura === 36.8 && reg.glicemia === 142 && reg.tug_segundos === 14.2 && reg.dor === 4 && reg.mo_hist === 25 && /^TUG 14,2/.test(reg.alertas) && !reg.alertas.includes(";") && reg.ta_classe === "" && reg.dor_classe === "Dor moderada" && reg.tug_classe === "Risco de queda (12 a 14,9 s)" && /alto risco/i.test(reg.morse_classe), JSON.stringify(reg).slice(0, 200) + "…");
 
 verif("Registo leva projeto, local e referência", reg.projeto === "Centros" && reg.local === "Sala Azul" && /^U-[0-9A-Z]{4,14}$/.test(reg.utente_ref), reg.utente_ref);
 

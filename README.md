@@ -133,7 +133,7 @@ utente por nome e data de nascimento.
 
 Desde a v1.2.0 a TA, a FC, a FR, a SpO₂ e a temperatura registam-se **sem interpretação** (saíram as
 leituras pelo NEWS2) e a glicemia não se compara com alvos. Ficam a leitura da dor (ligeira, moderada,
-intensa) e do TUG (corte de 12 s do STEADI), a categoria da Morse, a hipoglicemia (< 70 e < 54 mg/dL,
+intensa) e do TUG (risco a partir de 12 s, corte do STEADI; alto risco a partir de 15 s desde a v1.5.2), a categoria da Morse, a hipoglicemia (< 70 e < 54 mg/dL,
 em qualquer perfil), porque pede ação na hora, e o aviso de valor impossível. Na folha, as colunas
 «· leitura» que deixaram de se usar mantêm-se, vazias, para não desalinhar os registos antigos.
 
